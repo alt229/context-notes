@@ -1,0 +1,4 @@
+# Windows launchers and installers are kept with CRLF line endings exactly as committed, on every computer
+# (cmd.exe misreads labels in a .bat with LF endings).
+*.bat -text
+*.ps1 -text

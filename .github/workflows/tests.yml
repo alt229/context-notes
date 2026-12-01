@@ -1,0 +1,67 @@
+# The tests on Windows, macOS and Linux, on every push and pull request. No API key or real media needed:
+# the tests use a fake API and make their own short videos with ffmpeg.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30          # a full run takes 6 to 8; without this a stuck test holds a runner for 6 hours
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: ".python-version"          # the version .venv is made with (pythonpin.py)
+      - name: ffmpeg (Windows)
+        if: runner.os == 'Windows'
+        run: choco install ffmpeg -y --no-progress
+      - name: ffmpeg (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ffmpeg
+      - name: ffmpeg (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Python packages (speech recognition left out; the tests don't need it)
+        run: python -m pip install numpy Pillow guessit pytest ruff
+      - name: Lint
+        run: python -m ruff check .
+      - name: Tests
+        # A test stuck for 10 minutes prints where every thread is, so the log names it.
+        run: python -m pytest -o faulthandler_timeout=600
+      - name: The Windows installers parse
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          foreach ($f in 'install.ps1', 'long-paths.ps1') {
+            $errs = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f), [ref]$null, [ref]$errs)
+            if ($errs.Count) { $errs | ForEach-Object { Write-Host "${f}: $_" }; exit 1 }
+          }
+
+  # Can the pin in .python-version move up? This installs everything, speech recognition included, on the next
+  # Python. Allowed to fail (the run stays green); when it passes on all three, change .python-version and the
+  # marker on faster-whisper in requirements.txt, then this job's version.
+  newer-python:
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.15"
+          allow-prereleases: true
+      - name: Everything in requirements.txt, and faster-whisper whatever its marker says
+        run: python -m pip install -r requirements.txt faster-whisper
+      - name: Speech recognition imports
+        run: python -c "import faster_whisper, numpy, PIL; print('ok')"
