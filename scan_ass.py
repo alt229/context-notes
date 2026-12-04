@@ -111,10 +111,10 @@ def scan(path):
 
 def notes_file(path):
     """The notes file this .ass was built from (notes-<stem>.json, or a variant such as .aligned.json), in the
-    video's working folder (context-notes/<video file name>/) or beside it, newest first."""
+    video's working folder (context-notes-files/<video file name>/) or beside it, newest first."""
     stem = path.name[:-len(".notes.ass")]
     names = {stem, stem.split()[0]}                       # "S01E01 Yesterdays Jam" also matches "notes-S01E01.json"
-    work = path.parent / workfiles.FOLDER
+    work = workfiles.base(path.parent)
     dirs = [path.parent] + ([d for d in sorted(work.iterdir()) if d.is_dir() and d.name.startswith(stem + ".")]
                             if work.is_dir() else [])
     found = [p for d in dirs for name in names for p in d.glob(f"notes-{name}*.json") if not p.name.endswith(".bak")]

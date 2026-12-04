@@ -326,7 +326,7 @@ def test_cancel_from_the_page(server, api, api_key_file, episode):
     finally:
         gate.set()
     assert sent == [{"ok": True}] and state["cancelled"] and state["returncode"] == 130, log
-    assert (episode / "context-notes" / "S01E01 Pilot.mp4" / "notes-S01E01 Pilot.partial.json").exists()
+    assert (episode / "context-notes-files" / "S01E01 Pilot.mp4" / "notes-S01E01 Pilot.partial.json").exists()
     assert {c["body"]["model"] for c in api.calls} == {"claude-opus-5-5"}               # "Best" is the default
 
 
@@ -340,8 +340,15 @@ def test_tidy_lists_then_moves(server, tmp_path):
     assert {"from": "Film analysis", "to": "analysis", "folder": True} in r["videos"][0]["items"]
     assert (films / "notes-Film.json").exists()                                    # listing moves nothing
     code, r = call(server, "/api/tidy", {"path": str(films), "move": True})
-    assert code == 200 and r["done"] == {"type": "tidy-done", "v": 1, "moved": 7, "problems": []}, r
-    assert (films / "context-notes" / "Film.mkv" / "notes-Film.json").exists()
+    assert code == 200 and r["done"] == {"type": "tidy-done", "v": 1, "moved": 7, "renamed": 0, "problems": []}, r
+    assert (films / "context-notes-files" / "Film.mkv" / "notes-Film.json").exists()
+    (films / "context-notes-files").rename(films / "context-notes")                # as a version before 0.2.0 left it
+    code, r = call(server, "/api/tidy", {"path": str(films)})
+    assert code == 200 and r["videos"] == [] and [(n["from"], n["to"], n["merge"]) for n in r["renames"]] == [
+        (str(films / "context-notes"), str(films / "context-notes-files"), False)], r
+    code, r = call(server, "/api/tidy", {"path": str(films), "move": True})
+    assert code == 200 and r["done"] == {"type": "tidy-done", "v": 1, "moved": 0, "renamed": 1, "problems": []}, r
+    assert (films / "context-notes-files" / "Film.mkv" / "notes-Film.json").exists() and not (films / "context-notes").exists()
     code, r = call(server, "/api/tidy", {"path": str(films / "nowhere")})
     assert code == 400 and "Choose a film or a folder" in r["error"]
 
@@ -358,7 +365,7 @@ def test_embed_lists_then_runs_as_a_job(server, tmp_path):
     code, r = call(server, "/api/embed", {"path": str(films)})
     assert code == 200 and r["ok"], r
     assert {Path(v["video"]).name: v["action"] for v in r["videos"]} == {"A.mkv": "add", "B.mp4": "skip"}
-    assert not (films / "context-notes").exists()                                   # listing changes nothing
+    assert not (films / "context-notes-files").exists()                                   # listing changes nothing
     code, r = call(server, "/api/embed", {"path": str(films / "nowhere")})
     assert code == 400 and "Choose a film or a folder" in r["error"]
     code, r = call(server, "/api/embed", {"path": str(films), "go": True})
@@ -368,7 +375,8 @@ def test_embed_lists_then_runs_as_a_job(server, tmp_path):
     types = [i["event"]["type"] for i in view["items"] if "event" in i]
     assert view["returncode"] == 0 and "embed-video" in types and "question" not in types, view
     assert any(i.get("event", {}).get("result") == "embedded" for i in view["items"])
-    assert (films / "context-notes" / "A.mkv" / "A.original.mkv").exists() and not (films / "context-notes" / "B.mp4").exists()
+    work = films / "context-notes-files"
+    assert (work / "A.mkv" / "A.original.mkv").exists() and not (work / "B.mp4").exists()
 
 
 @needs_ffmpeg
@@ -380,7 +388,7 @@ def test_backups_lists_then_deletes_the_kept_originals(server, tmp_path):
     shutil.copyfile(clips / "plain.mkv", folder / "Film.mkv")
     (folder / "Film.notes.ass").write_text(ASS, encoding="utf-8-sig")
     assert run_cli("embed.py", folder / "Film.mkv", "--yes", cwd=tmp_path).returncode == 0
-    kept = folder / "context-notes" / "Film.mkv" / "Film.original.mkv"
+    kept = folder / "context-notes-files" / "Film.mkv" / "Film.original.mkv"
     assert kept.exists()
     status, r = call(server, "/api/backups", {"path": str(folder)})
     assert status == 200 and [Path(b["path"]).name for b in r["backups"]] == ["Film.original.mkv"]

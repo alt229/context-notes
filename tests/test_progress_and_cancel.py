@@ -9,7 +9,7 @@ import time
 import types
 
 import pytest
-from conftest import INTERRUPTED, NEW_GROUP, ROOT, WINDOWS, interrupt, make_srt, needs_ffmpeg, place, run_cli
+from conftest import INTERRUPTED, NEW_GROUP, ROOT, WINDOWS, interrupt, make_srt, needs_ffmpeg, place, run_cli, system_text
 from test_prompts import GUI, drive, events
 
 import analyze
@@ -276,7 +276,7 @@ def test_cancel_in_the_wrapper_then_run_it_again(tmp_path, clip, api, api_key_fi
     assert cancel.sent and code == 130, out
     assert "Stopped after part 1 of" in out                       # the step had time to keep its notes...
     assert "Stopped. Rerun the same command" in out               # ...and the wrapper says what to do next
-    w = tmp_path / "context-notes" / "ep.mp4"                     # the video's working folder
+    w = tmp_path / "context-notes-files" / "ep.mp4"                     # the video's working folder
     assert (w / "notes-ep.partial.json").exists() and not (w / "notes-ep.json").exists()
     assert not (tmp_path / "ep.notes.ass").exists() and not leftovers(tmp_path)
     assert not [e for e in evs if e["type"] == "video-result"]    # it never finished the video
@@ -287,7 +287,7 @@ def test_cancel_in_the_wrapper_then_run_it_again(tmp_path, clip, api, api_key_fi
                            {"generate.send": "y", "refine.send": "y", "alignment.check": "n"}, tmp_path, home)
     assert code == 0, out
     assert [e["id"] for e in evs if e["type"] == "question"][0] == "generate.resume"       # picked up (the default)...
-    sent = [c["body"]["messages"][0]["content"] for c in api.calls[before:] if "You refine" not in c["body"]["system"]]
+    sent = [c["body"]["messages"][0]["content"] for c in api.calls[before:] if "You refine" not in system_text(c["body"])]
     assert "Lines to annotate (1 to" not in sent[0]                                        # ...so part 1 wasn't resent
     assert not (w / "notes-ep.partial.json").exists()
     assert [e["result"] for e in evs if e["type"] == "video-result"] == ["ready"]

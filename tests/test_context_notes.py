@@ -5,7 +5,7 @@ import re
 import subprocess
 
 import pytest
-from conftest import make_srt, needs_ffmpeg, place, run_cli
+from conftest import make_srt, needs_ffmpeg, place, run_cli, system_text
 
 import context_notes as cn
 import workfiles
@@ -85,7 +85,7 @@ from test_refine_notes import make_video, refine_responder  # noqa: E402
 
 
 def both(n, body, headers):
-    return (refine_responder if "You refine" in body["system"] else notes_for_each_part)(n, body, headers)
+    return (refine_responder if "You refine" in system_text(body) else notes_for_each_part)(n, body, headers)
 
 
 @pytest.fixture(scope="module")
@@ -114,8 +114,8 @@ def test_wrapper_runs_everything_then_skips_what_is_done(tmp_path, clips, api, a
     assert r.returncode == 0, r.stdout + r.stderr
     assert re.search(r"Fixed the timing: S01E01 Pilot.aligned.srt is S01E01 Pilot.srt shifted \+0\.[89]", r.stdout)
     assert "Ready: play S01E01 Pilot.mp4" in r.stdout
-    w = workfiles.folder(season / "S01E01 Pilot.mp4")                          # context-notes/S01E01 Pilot.mp4
-    shown = os.path.join("context-notes", "S01E01 Pilot.mp4", "")
+    w = workfiles.folder(season / "S01E01 Pilot.mp4")                          # context-notes-files/S01E01 Pilot.mp4
+    shown = os.path.join("context-notes-files", "S01E01 Pilot.mp4", "")
     assert (f'$ python3 "$CN/make_ass.py" \'{shown}S01E01 Pilot.aligned.srt\' \'{shown}notes-S01E01 Pilot.json\' '
             f'--generate') in r.stdout
     fixed = w / "S01E01 Pilot.aligned.srt"
@@ -125,7 +125,7 @@ def test_wrapper_runs_everything_then_skips_what_is_done(tmp_path, clips, api, a
     assert (season / "S01E01 Pilot.notes.ass").exists()
     assert (w / "analysis" / "soundtrack.npy").exists()                         # measured once, reused by --refine
     assert sorted(p.name for p in season.iterdir()) == [                         # beside it: only what players use
-        "S01E01 Pilot.en.ass", "S01E01 Pilot.mp4", "S01E01 Pilot.notes.ass", "S01E01 Pilot.srt", "context-notes"]
+        "S01E01 Pilot.en.ass", "S01E01 Pilot.mp4", "S01E01 Pilot.notes.ass", "S01E01 Pilot.srt", "context-notes-files"]
     first = api.calls[0]["body"]["messages"][0]["content"]
     assert "Title: Test Show - S01E01 Pilot" in first
     calls = len(api.calls)
@@ -168,9 +168,9 @@ def test_wrapper_limit_then_full_run(tmp_path, clips, api, api_key_file, home):
     w = workfiles.folder(tmp_path / "ep.mp4")
     spec = json.loads((w / "notes-ep.json").read_text(encoding="utf-8"))
     assert spec["limit"] == 60 and spec["refined"]["limit"] == 60
-    gen = [c for c in api.calls if "You refine" not in c["body"]["system"]]
+    gen = [c for c in api.calls if "You refine" not in system_text(c["body"])]
     assert all("Line 11 of" not in c["body"]["messages"][0]["content"] for c in gen)
-    ref = [c for c in api.calls if "You refine" in c["body"]["system"]]
+    ref = [c for c in api.calls if "You refine" in system_text(c["body"])]
     assert ref and all("to 0:01:01 (video time)" in [b for b in c["body"]["messages"][0]["content"]
                                                      if b["type"] == "text"][-1]["text"] for c in ref[-1:])
 
@@ -223,8 +223,9 @@ def test_wrapper_french_film_reads_french_subtitles_with_english_notes(tmp_path,
     assert "tagged French" in r.stdout and "Notes written from the French subtitles, in English" in r.stdout
     assert "Le Film.fr.aligned.srt is Le Film.fr.srt shifted" in r.stdout                  # French timing fixed
     body = api.calls[0]["body"]
-    assert "The subtitles are in French too" in body["system"] and "never translate the quote" in body["system"]
-    assert "Write every note in English" in body["system"] and "Poser un lapin" in body["system"]
+    system = system_text(body)
+    assert "The subtitles are in French too" in system and "never translate the quote" in system
+    assert "Write every note in English" in system and "Poser un lapin" in system
     assert "Je ne sais pas" in body["messages"][0]["content"] and "‹fr:" not in body["messages"][0]["content"]
     spec = json.loads((workfiles.folder(tmp_path / "Le Film.mp4") / "notes-Le Film.json").read_text(encoding="utf-8"))
     assert spec["film_language"] == "fr" and "original French subtitles" in spec["audience"]
@@ -241,7 +242,7 @@ def test_wrapper_french_film_with_english_subtitles_compares_both(tmp_path, clip
     assert r.returncode == 0, r.stdout + r.stderr
     assert "Checking the timing of Le Film.fr.srt" in r.stdout and "Using Le Film.fr.aligned.srt" in r.stdout
     body = api.calls[0]["body"]
-    assert "The film is in French" in body["system"] and "‹fr: Je ne sais pas" in body["messages"][0]["content"]
+    assert "The film is in French" in system_text(body) and "‹fr: Je ne sais pas" in body["messages"][0]["content"]
 
 
 @needs_ffmpeg

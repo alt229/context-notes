@@ -28,7 +28,7 @@ What it writes, for each film it found:
     from and when (docs/notes-format.md);
   - a "; Film:" line in the header of <video>.notes.ass, of the Behind the Scenes .ass, and of the Plex copy
     (<video>.en.ass) when it's the same as the .notes.ass, e.g.   ; Film: imdb tt0079470, tmdb movie/583
-Each file is kept first as a .bak in the film's context-notes folder. The notes themselves don't change, so nothing
+Each file is kept first as a .bak in the film's context-notes-files folder. The notes themselves don't change, so nothing
 needs a rebuild; later rebuilds keep the line (make_ass.py writes it from the notes file), and embed.py leaves the line
 out of its check, so a film with its notes inside it stays current.
 
@@ -114,7 +114,7 @@ def films(path):
             parts = p.relative_to(path).parts
         except ValueError:
             continue
-        if (p.suffix.lower() in workfiles.VIDEO_EXTS and not p.name.startswith(".") and workfiles.FOLDER not in parts
+        if (p.suffix.lower() in workfiles.VIDEO_EXTS and not p.name.startswith(".") and not set(workfiles.FOLDERS) & set(parts)
                 and not any(x.startswith(("#", "@", ".")) for x in parts[:-1]) and p.is_file() and has_notes(p)):
             out.append(p)
     return out

@@ -119,6 +119,13 @@ this folder (this folder is a public repository).
     waited out, `Sender.wait_for_session`; never the week), and `--pace` between videos (`context_notes.pace`).
     `cli_common.settle_route` reads them from Settings and hands the first two to `usage.set_plan_limits`;
     `claude_args` passes them to each step. A folder run ends when the plan stops a video (`plan_stopped`).
+  - **Several videos at once** (Decided 2026-12-01: only for batch runs, off by default, 3 when on, 10 at most,
+    with a warning). `context_notes.py --at-once N` (Settings `at_once`, `at_once_videos`) applies only when nobody
+    is asked anything (`--yes` or `--queued`): `run_together` starts each video as its own run (`--only VIDEO`, in
+    the same process group, so Ctrl-C and Cancel reach it) and passes on its lines as `[k] ...` and a few of its
+    events (`FORWARDED`). Videos, never parts: each part is told what earlier notes covered, and each frames stretch
+    needs the earlier ones' changes. The limits are still checked before every request, per video, so a stop can
+    overshoot by the requests in flight. A new event the app needs from a video must be added to `FORWARDED`.
   - **Order matters:** `usage.report()` (the cost line and the `usage` event) goes after a part is counted and saved,
     never before. A Ctrl-C that lands as the part's line is printed must find the part in `notes`
     (`test_ctrl_c_in_a_terminal_keeps_the_notes_too` sends it at exactly that moment).
@@ -162,8 +169,14 @@ this folder (this folder is a public repository).
     (`_save(record=...)`), and a stop then leaves no `stopped_after` (it would mean "pick up from 0:00"), only the
     stretches still to send. Declining sends nothing. Notes refine adds are pinned to a time or a line number, so
     their order doesn't matter.
-- **Working files go in `context-notes/<video file name>/`** (2026-10-24: working files "litter the movie
-  folders"; the choice was one shared `context-notes` folder per media folder, with a folder per video in it).
+- **Working files go in `context-notes-files/<video file name>/`** (2026-10-24: working files "litter the movie
+  folders"; the choice was one shared folder per media folder, with a folder per video in it).
+  - The folder was called `context-notes` until 2026-12-01 (renamed before the first public announcement: the old
+    name read as "the notes are in here", and it also holds kept originals and removed clutter). Only `workfiles.py`
+    and `tidy.py` know the old name (`OLD_FOLDER`): `workfiles.base(directory)` gives the folder under its old name
+    where only that one is there and it is ours (`is_ours`), so old libraries keep their notes; `tidy.py` renames it
+    after a yes to `tidy.rename`. Never write `parent / workfiles.FOLDER`: use `workfiles.base(parent)` or
+    `folder(video)`. To skip working folders in a walk, test `name in workfiles.FOLDERS`.
   - Beside the video stay only what players use: `.notes.ass`, the Plex `.en.ass` and real subtitles (hers, or ones
     `find_subs.py` found or downloaded). Everything else moves: the notes file and its `.bak`, report, partial and
     failed files; `.embedded`, `.aligned` and `.transcribed` subtitles; transcripts; chat files; `.ass.bak`; and the
@@ -173,23 +186,23 @@ this folder (this folder is a public repository).
     moves its files (a tidy command was chosen over moving them on the next run). Reads look in both places
     (`notes_path`, `find`, `find_near`, `subtitle_files`); a name in both is the folder's copy.
   - New code that writes a working file uses `workfiles.place()` or `folder_for()`, never `video.parent`, and makes
-    folders with `workfiles.make_dirs()`: the first time, it writes `IGNORE_FILES` into the context-notes folder
+    folders with `workfiles.make_dirs()`: the first time, it writes `IGNORE_FILES` into the context-notes-files folder
     (Plex `.plexignore`, Jellyfin/Emby 4.8 `.ignore`, Emby 4.9+ `.embyignore`; from their docs, 2026-10-24).
   - Checked by running the old and new code side by side on synthetic films (13 wrapper runs: same output,
     requests and files once the paths are mapped), and on films the old code started, untidied and tidied.
 - **Notes inside the film: `embed.py`, `.mkv` only** (optional, both after a run (`--embed`) and as a tidy-style
   command for films that already have a `.notes.ass`). 2026-10-26: at first "leave the mp4s as is for now"; then
-  an opt-in `--convert` (and the app's checkbox) that makes the `.mkv` and keeps the `.mp4` in `context-notes/originals/`.
+  an opt-in `--convert` (and the app's checkbox) that makes the `.mkv` and keeps the `.mp4` in `context-notes-files/originals/`.
   - ffmpeg stream copy adds the `.ass` as a track titled "Context Notes", language eng, with the `.notes.ass`'s SHA-1
     in a track tag (`CONTEXT_NOTES_SHA1`): that is how it knows a film is current, or needs its track replaced
     (never a second). Off by default (`-default_mode passthrough`, else the muxer flags a lone subtitle track default);
     `--default` turns it on. MP4 can only take `mov_text`, which loses the styling, so without `--convert` it is skipped.
   - `--convert` (`CONVERT_FROM`): the film is written as `<stem>.mkv` in one pass; kept `mov_text` tracks become
-    `subrip` (`-c:s:N srt`, checked by `verify`). The `.mp4` goes to `context-notes/originals/<name>.mp4` (names are
-    unique per folder); the film's `context-notes/<stem>.mp4` working folder moves to `<stem>.mkv`, so its notes are
+    `subrip` (`-c:s:N srt`, checked by `verify`). The `.mp4` goes to `context-notes-files/originals/<name>.mp4` (names are
+    unique per folder); the film's `context-notes-files/<stem>.mp4` working folder moves to `<stem>.mkv`, so its notes are
     still found. Refused if a `.mkv` of that name, or the kept `.mp4`, is already there. `--delete-backups` also deletes
     the kept `.mp4` of a converted film that now has its notes.
-  - Never edits the film in place: builds `context-notes/<film>/<stem>.embedding.mkv`, checks it (`verify`: track
+  - Never edits the film in place: builds `context-notes-files/<film>/<stem>.embedding.mkv`, checks it (`verify`: track
     counts and codecs, existing subtitle tracks, chapters, length, size), then `swap_in` moves the original to
     `<stem>.original.mkv` (kept; a later update drops only the earlier embedded version) and renames the new file in,
     restoring the original if that fails. It needs the film's size in free space. `--delete-backups` only deletes
@@ -251,7 +264,8 @@ this folder (this folder is a public repository).
 ## Rules
 
 1. **Never commit or upload media.** Videos, subtitle files, transcripts, `.ass` and `notes-*.json` of commercial
-   films are copyrighted (see `.gitignore`). Media lives outside this folder. Ask the owner for the path, and expect a
+   films are copyrighted (see `.gitignore`). Media lives outside this folder. The one exception is `samples/`, which the owner
+   curates and commits whole (Decided 2026-12-01); never add to it yourself. Ask the owner for the path, and expect a
    permission prompt to read it.
 2. **Never spend API credits without a yes from the owner in this conversation.** That covers `--generate --route api`,
    `--refine --route api`, `--api-fallback` above 0, `bench.py` and `judge.py`. Each one prints a cost estimate first,

@@ -105,7 +105,7 @@ def test_films_get_their_own_folder_and_their_files_go_with_them(tmp_path):
     video = touch(release / "Monty.Pythons.Life.of.Brian.1979.720p.BRRip.x264-GROUP.mkv")
     touch(release / f"{video.stem}.en.srt")
     touch(release / f"{video.stem}.notes.ass")
-    touch(release / "context-notes" / video.name / "notes-x.json")
+    touch(release / "context-notes-files" / video.name / "notes-x.json")
     touch(release / "readme.txt")
     touch(root / "Akira.1988.1080p.mkv")
     before = snapshot(root)
@@ -114,7 +114,7 @@ def test_films_get_their_own_folder_and_their_files_go_with_them(tmp_path):
     brian = moves[video.name]
     assert brian["target"] == root / "Life of Brian (1979) {tmdb-583}" / "Life of Brian (1979) {tmdb-583}.mkv"
     assert sorted(r for _, r in brian["sidecars"]) == [".en.srt", ".notes.ass"]
-    assert brian["work"] == release / "context-notes" / video.name
+    assert brian["work"] == release / "context-notes-files" / video.name
     assert moves["Akira.1988.1080p.mkv"]["target"].parent.name == "Akira (1988) {tmdb-149}"   # not the Japanese one
     assert [c.name for c in p.clutter] == ["readme.txt"]
     assert snapshot(root) == before                                                          # nothing changed
@@ -229,13 +229,13 @@ def a_movie_library(tmp_path):
     touch(release / f"{stem}.notes.ass")
     touch(release / "Eng. Subs" / "English.srt")
     touch(release / "readme.txt")
-    work = release / "context-notes" / f"{stem}.mkv"
+    work = release / "context-notes-files" / f"{stem}.mkv"
     notes = touch(work / f"notes-{stem}.json",
                   json.dumps({"subtitles": f"{stem}.en.srt", "notes": [{"match": "x"}]}, indent=1).encode())
     touch(work / f"{stem} chat-replies" / "part-1.txt")
     touch(work / "analysis" / "report.txt")
     for name, text in cleanup.workfiles.IGNORE_FILES.items():
-        touch(release / "context-notes" / name, text.encode())
+        touch(release / "context-notes-files" / name, text.encode())
     touch(root / "Akira.1988.1080p.mkv")
     touch(root / "Total Recall GROUP.avi")
     return root, notes
@@ -248,14 +248,14 @@ def test_renaming_moves_everything_with_the_film_and_undo_puts_it_all_back(tmp_p
     out = capsys.readouterr().out
     brian = root / "Life of Brian (1979) {tmdb-583}"
     new = "Life of Brian (1979) {tmdb-583}"
-    assert sorted(x.name for x in brian.iterdir()) == sorted(["Eng. Subs", "context-notes", f"{new}.en.srt",
+    assert sorted(x.name for x in brian.iterdir()) == sorted(["Eng. Subs", "context-notes-files", f"{new}.en.srt",
                                                                f"{new}.mkv", f"{new}.notes.ass"])   # renamed whole
-    work = brian / "context-notes" / f"{new}.mkv"
+    work = brian / "context-notes-files" / f"{new}.mkv"
     notes = work / f"notes-{new}.json"
     assert json.loads(notes.read_text(encoding="utf-8"))["subtitles"] == f"{new}.en.srt"
     assert notes.stat().st_mtime == OLD                                           # so nothing needs a rebuild
     assert (work / f"{new} chat-replies" / "part-1.txt").is_file() and (work / "analysis" / "report.txt").is_file()
-    assert (brian / "context-notes" / "removed" / "readme.txt").is_file()
+    assert (brian / "context-notes-files" / "removed" / "readme.txt").is_file()
     akira = root / "Akira (1988) {tmdb-149}"
     assert (akira / "Akira (1988) {tmdb-149}.mkv").is_file()
     assert (root / "Total Recall GROUP.avi").is_file()                           # by hand: untouched
@@ -267,7 +267,7 @@ def test_renaming_moves_everything_with_the_film_and_undo_puts_it_all_back(tmp_p
     assert not again.moves and len(again.tidy) == 2 and not again.clutter         # a second run has nothing to do
     assert cleanup.main(["--undo", str(log)]) == 0
     assert everything(root) == before
-    assert (root / "Monty.Pythons.Life.of.Brian.1979.720p.BRRip.x264-GROUP" / "context-notes" / "Monty.Pythons.Life.of."
+    assert (root / "Monty.Pythons.Life.of.Brian.1979.720p.BRRip.x264-GROUP" / "context-notes-files" / "Monty.Pythons.Life.of."
             "Brian.1979.720p.BRRip.x264-GROUP.mkv" / "notes-Monty.Pythons.Life.of.Brian.1979.720p.BRRip.x264-GROUP.json"
             ).stat().st_mtime == OLD
 
@@ -360,7 +360,7 @@ def test_names_left_from_before_are_put_right_and_undo_puts_them_back(tmp_path, 
     touch(film / "Grail[Eng][Subs].srt", b"1\n00:00:01,000 --> 00:00:02,000\nWe are the knights who say Ni, and "
           b"we want a shrubbery that looks nice and is not too expensive.\n")
     touch(film / "Other" / "Downloaded from example.com.txt")
-    work = film / "context-notes" / f"{old}.mp4"
+    work = film / "context-notes-files" / f"{old}.mp4"
     touch(work / f"behind-the-scenes-{old}.json", json.dumps({"subtitles": f"{older}.en.srt", "notes": []}).encode())
     touch(work / f"facts-{old}.json", json.dumps({"video": f"{old}.mp4", "facts": []}).encode())
     touch(work / f"{older}.en.transcript.txt")
@@ -379,7 +379,7 @@ def test_names_left_from_before_are_put_right_and_undo_puts_them_back(tmp_path, 
                                                                  f"{new}.en.transcript.txt"])
     assert json.loads(cleanup.workfiles.bts_notes_path(video).read_text(encoding="utf-8"))["subtitles"] == f"{new}.en.srt"
     assert json.loads((newwork / f"facts-{new}.json").read_text(encoding="utf-8"))["video"] == f"{new}.mp4"
-    assert (film / "context-notes" / "removed" / "Other" / "Downloaded from example.com.txt").is_file()
+    assert (film / "context-notes-files" / "removed" / "Other" / "Downloaded from example.com.txt").is_file()
     assert not (film / "Other").exists()
     (log,) = (home / ".config" / "context-notes" / "cleanup").glob("*.jsonl")
     assert cleanup.main(["--undo", str(log)]) == 0

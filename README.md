@@ -48,11 +48,11 @@ Notes appear as small boxed overlays while you watch, in VLC (or any player that
 | `chat_notes.py` | Write the dialogue notes in a claude.ai chat or with Claude Code (your subscription) instead of the API. |
 | `languages.py` | Language codes and names shared by the scripts (`fr`, `fre`, `French` are all French). |
 | `make_venv.py` | Makes this folder's `.venv` with the Python in `.python-version` and installs `requirements.txt` into it. |
-| `tidy.py` | Moves the working files earlier versions left beside your videos into their `context-notes` folders (see [Where the files go](#where-the-files-go)). |
+| `tidy.py` | Moves the working files earlier versions left beside your videos into their `context-notes-files` folders (see [Where the files go](#where-the-files-go)). |
 | `subcheck.py` | Looks for damaged subtitles: mangled characters ("Î½" for "v", "Ã©" for "é") and text-recognition mistakes ("l told you", "g reat"). Reports only; every run and `tidy.py` use it too (see [Damaged subtitles](#damaged-subtitles)). |
 | `embed.py` | Puts a film's notes inside the `.mkv` as a subtitle track, for films that already have a `.notes.ass` (see [Putting the notes inside the film](#putting-the-notes-inside-the-film)). |
 | `film_ids.py` | Finds which film or episode each set of notes is for (its IMDb and TMDB ids) and writes them into the notes file and the `.ass` header (see [Which film: IMDb and TMDB ids](#which-film-imdb-and-tmdb-ids)). |
-| `cleanup.py` | Gives a film or TV library standard names, the way Plex and Jellyfin name them (`Title (Year) {tmdb-N}/...`, `Show (Year)/Season 01/Show (Year) - s01e01 - Title`): lists what it would rename, what moves along (subtitles, notes, the context-notes folder), what to decide by hand and the clutter, asks, then renames. Nothing is deleted; clutter goes to `context-notes/removed/`; every change goes in an undo log (`--undo LOG` puts it all back). `--dry-run`, `--only TEXT`, `--skip TEXT`, `--set-title TMDB_ID TITLE`, `--language de-DE`, `--offline`. Episode numbers are checked against TMDB by title; anything unsure, locked or still copying is left for you to decide. |
+| `cleanup.py` | Gives a film or TV library standard names, the way Plex and Jellyfin name them (`Title (Year) {tmdb-N}/...`, `Show (Year)/Season 01/Show (Year) - s01e01 - Title`): lists what it would rename, what moves along (subtitles, notes, the context-notes-files folder), what to decide by hand and the clutter, asks, then renames. Nothing is deleted; clutter goes to `context-notes-files/removed/`; every change goes in an undo log (`--undo LOG` puts it all back). `--dry-run`, `--only TEXT`, `--skip TEXT`, `--set-title TMDB_ID TITLE`, `--language de-DE`, `--offline`. Episode numbers are checked against TMDB by title; anything unsure, locked or still copying is left for you to decide. |
 | `tmdb.py` | Saves and tests your TMDB (themoviedb.org) key: `python3 tmdb.py --set-key` (asked for, hidden), `--test`. The app's Settings has the same. TMDB gives the library cleanup titles in your language and episode titles. |
 | `research.py` | Looks a film up for its Behind the Scenes track: its commentary tracks, if any, and the web, with a source for every fact (see [Behind the Scenes](#behind-the-scenes-how-a-film-was-made)). |
 | `scan_ass.py` | Reads a `.notes.ass` back: what it was built with (its `; Look:` line) and the notes in it. |
@@ -229,7 +229,7 @@ If you don't see a version at all, your copy is from before this was added: upda
   run on its own; untick "Send automatically 10 seconds after showing the cost" in Settings to always decide yourself. Progress is shown as it
   goes, and Cancel stops it the way Ctrl-C does.
 - **Tidy up.** Films that an earlier version worked on may still have their working files beside the video. The page
-  says so, and Tidy lists what would move into the `context-notes` folder, then moves it when you say (see
+  says so, and Tidy lists what would move into the `context-notes-files` folder, then moves it when you say (see
   [Where the files go](#where-the-files-go)).
 - **Change or delete…** holds the two actions that remove or rewrite files, each with its own Go button: deleting
   the kept originals (a dry run lists them with their sizes first), and writing the notes again (the notes they
@@ -267,13 +267,21 @@ address (printed when it starts) carries a random key.
 
 **The queue: runs for while you're away.** Choose a film or a folder, set the form as for any run, and press
 **Add to queue** instead. Add as many as you like, then press **Start the queue**. They run one at a time, and you can
-add more while it runs. Keep the app's window open (the page itself can be closed and opened again).
+add more while it runs. (A folder is one item; its videos go one after another too, unless you turn on "Work on
+several videos at once", below.) Keep the app's window open (the page itself can be closed and opened again).
 
 - **Adding is your yes to sending it.** A queued run asks nothing and shows no cost first. It uses your Claude plan
   only, never API credits, whatever Settings says.
 - **Limits:** a full 5-hour session is waited out. When the plan can't go on (its weekly stop, signed out, or no
   known reset time), the queue pauses and the item waits; press Start the queue once the plan has room.
   "Start one every N minutes" spaces the videos inside one item, not one item from the next.
+- **Several videos at once** (Settings, Claude; off unless you turn it on, then 3, at most 10): a folder in the
+  queue works on that many of its videos at the same time. It is for using up a plan's session before it resets, or
+  getting through a series quickly. **It uses your plan that many times as fast**, and the stops are less exact:
+  when a limit is reached, the requests already sent for the other videos still finish, so a run can go a little
+  past 90% of a session or the weekly stop. Each video also does its own speech recognition and frame work at the
+  same time, so a slower computer will feel it. The page's log shows every video's lines with its number in front
+  ("[2] ..."); the progress bar stays empty, because several bars at once would mean nothing.
 - **Safe answers:** a video whose subtitle timing needs a decision (it doesn't match all the way through, or can't be
   measured) is held. The timing check, if you tick it, only reports and moves nothing. "Yes to all questions" is
   ignored. Speech-to-text subtitles are never started. Subtitles may be downloaded (using your OpenSubtitles daily
@@ -308,7 +316,7 @@ work as they are. It also runs inside WSL, but there a network drive has to be m
 ### Where the files go
 
 Beside each video stays only what players use: `<video>.notes.ass` for VLC, its Plex copy `<video>.en.ass`, and real
-subtitles (yours, or ones `find_subs.py` found or downloaded). Everything else goes in one `context-notes` folder
+subtitles (yours, or ones `find_subs.py` found or downloaded). Everything else goes in one `context-notes-files` folder
 beside the videos, with a folder for each video:
 
 ```
@@ -317,7 +325,7 @@ Parasite.notes.ass
 Parasite.en.ass
 Parasite.behind-the-scenes.notes.ass       the Behind the Scenes track, if you made one
 Parasite.en.srt
-context-notes/
+context-notes-files/
     Parasite.mkv/
         notes-Parasite.json          the notes, with their .bak backups, refine report and pick-up files
         behind-the-scenes-Parasite.json   the Behind the Scenes notes, and the fact sheet they come from:
@@ -328,7 +336,7 @@ context-notes/
         analysis/                    sync report, contact sheets, soundtrack and speech-recognition caches
 ```
 
-The `context-notes` folder also gets `.plexignore`, `.ignore` and `.embyignore` files, which tell Plex, Jellyfin and
+The `context-notes-files` folder also gets `.plexignore`, `.ignore` and `.embyignore` files, which tell Plex, Jellyfin and
 Emby to skip it when they scan your library (there are no videos in it, only notes and thousands of frames). One
 that's already there is left alone.
 
@@ -343,6 +351,12 @@ python3 tidy.py film.mkv                          # one video
 
 Files are moved as they are, never changed or overwritten. A file whose name is already taken in the folder, or that
 could belong to two videos (`film.mkv` and `film.mp4`), stays where it is and is listed.
+
+**If you used a version before 0.2.0:** the working-files folder was called `context-notes` then. Your films keep
+working with it: nothing needs doing before the next run, and `context_notes.py --status` and the app point it out.
+`tidy.py` (the same commands; Tidy in the app) lists those folders and asks once whether to rename them to
+`context-notes-files`. A rename is instant and changes nothing inside. A folder called `context-notes` that Context
+Notes didn't make, such as your copy of the program, is never touched.
 
 ### Damaged subtitles
 
@@ -381,20 +395,20 @@ colours, positions and fades.
 ```bash
 python3 context_notes.py "film.mkv" --embed          # after the notes are written (or already done)
 python3 embed.py "film.mkv"                          # a film that already has a .notes.ass
-python3 embed.py "film.mp4" --convert                # an .mp4: make an .mkv first (the .mp4 goes to context-notes/originals)
+python3 embed.py "film.mp4" --convert                # an .mp4: make an .mkv first (the .mp4 goes to context-notes-files/originals)
 python3 embed.py "/Volumes/Movies" --recursive       # every .mkv with a .notes.ass under a folder
 python3 embed.py "/Volumes/Movies" --dry-run         # only list what it would do
 python3 embed.py film.mkv --default                  # play with the notes on (otherwise: pick the track)
 python3 embed.py "/Volumes/Movies" --delete-backups  # free the space the kept originals take
 ```
 
-- It builds a new file in the film's `context-notes` folder, checks it (same length, same tracks, chapters and
+- It builds a new file in the film's `context-notes-files` folder, checks it (same length, same tracks, chapters and
   fonts, plus the new one), then swaps it in. Your original stays there as `<film>.original.mkv` until you delete
   it. It needs about the film's size in free space while it works.
 - Existing subtitle tracks, chapters and fonts are kept. If the notes change later (a rebuild, or a new
   `--reading-speed`), run it again: it replaces its own track and never adds a second.
 - `.mp4` files are left as they are unless you add `--convert`: MP4 can't hold these subtitles without losing their
-  styling, so `--convert` rewrites the film as an `.mkv` first. The `.mp4` is kept in `context-notes/originals/`, the
+  styling, so `--convert` rewrites the film as an `.mkv` first. The `.mp4` is kept in `context-notes-files/originals/`, the
   film's name changes, and its `mov_text` subtitles become SRT. Media servers may list it as a new film. A phone's or
   camera's timecode track (a data track an MKV can't hold) is left out, and the run says so. Notes that only cover the
   first part of a film (`--limit`) aren't embedded.
@@ -422,7 +436,7 @@ cut out. Put the new copy in place under the same file name and run `context_not
 re-times the notes' subtitles to the new copy with speech recognition (local, free, a minute or two per episode),
 moves each on-screen note as the lines around it moved, keeps the old notes file and subtitles as `.bak`, and
 rebuilds the `.ass`, with nothing sent to Claude. If only the file type changed (`.mp4` to `.mkv`), it offers to
-rename the video's `context-notes` folder to match. Without faster-whisper it can only measure a constant shift from
+rename the video's `context-notes-files` folder to match. Without faster-whisper it can only measure a constant shift from
 the sound, which a laugh track hides (about ±1 s), so install it for sitcoms. Afterwards, check a few notes by eye
 or run `--check-alignment`.
 
@@ -448,7 +462,7 @@ asks which, and `--yes` skips that film.
 
 It writes `ids` into the notes file (see [docs/notes-format.md](docs/notes-format.md)) and a line in the header of
 the `.notes.ass`, the Behind the Scenes `.ass` and the Plex copy, such as `; Film: imdb tt0079470, tmdb movie/583`.
-Each file is kept as a `.bak` in the film's `context-notes` folder first. The notes don't change, so nothing needs a
+Each file is kept as a `.bak` in the film's `context-notes-files` folder first. The notes don't change, so nothing needs a
 rebuild; later rebuilds keep the line, and a film with its notes inside it (`embed.py`) stays current. It never
 changes a video or a subtitle file. What it sends to OpenSubtitles: the fingerprint (a number made from the file's
 size and its first and last 64 KB), and the title, year, season and episode from the names.
@@ -516,7 +530,7 @@ python3 context_notes.py PATH --note-opacity 50        # a more solid see-throug
 
 What it decides for you:
 
-- **Which subtitles.** `<video>.srt`, `<video>.en.srt`, `<video>.English.srt` and so on beside the video; a re-timed `<video>.aligned.srt` (in its `context-notes` folder) if one was made; otherwise the text track inside the video.
+- **Which subtitles.** `<video>.srt`, `<video>.en.srt`, `<video>.English.srt` and so on beside the video; a re-timed `<video>.aligned.srt` (in its `context-notes-files` folder) if one was made; otherwise the text track inside the video.
 - **Sync.** If the subtitles are early or late by a constant amount, the offset goes into the notes file. If the timing drifts (a different cut or release), it offers to re-time them with `analyze.py --align`, carry on, or skip.
 - **Title.** `IT Crowd/Season 1/S01E03 Fifty Fifty.mp4` becomes "IT Crowd - S01E03 Fifty Fifty", so the title always matches the file.
 - **What's left.** Notes written? Refined? `.ass` older than the notes, or built with a different look? Notes made with `--limit` when you now want the whole thing? It runs only what's missing. When only the `.ass` is behind, it's rebuilt for free; nothing is sent to Claude and no API key is needed.
@@ -549,7 +563,7 @@ python3 analyze.py film.fr.srt --shift -2.5              # you know the offset: 
 python3 analyze.py film.fr.srt --video film.mkv --shift -2.5     # ...and check the result against the video
 ```
 
-The corrected copy is `<name>.aligned.srt`, in the video's `context-notes` folder; your original is never changed, and `context_notes.py` picks the corrected copy up automatically (it also runs `--shift auto` itself when it finds a constant offset). If the offset changes through the film (a different cut), a single shift can't fix it: use `--align`.
+The corrected copy is `<name>.aligned.srt`, in the video's `context-notes-files` folder; your original is never changed, and `context_notes.py` picks the corrected copy up automatically (it also runs `--shift auto` itself when it finds a constant offset). If the offset changes through the film (a different cut), a single shift can't fix it: use `--align`.
 
 `analyze.py --align --film-language fr` re-times French subtitles with French speech recognition (multilingual `small` model by default). Re-timing only works for subtitles in the language being spoken, so English subtitles for a French film can't be re-timed this way; look for a set made for your release.
 
@@ -592,7 +606,7 @@ python3 analyze.py film.mkv --sub-lang fr      # extract the French track -> fil
 python3 analyze.py film.fr.srt --video film.mkv --align --film-language fr --limit 5:00
 ```
 
-The soundtrack measurement is cached in the video's `analysis` folder (`context-notes/<video>/analysis/`), so `--refine` after a sync check doesn't decode the audio a second time.
+The soundtrack measurement is cached in the video's `analysis` folder (`context-notes-files/<video>/analysis/`), so `--refine` after a sync check doesn't decode the audio a second time.
 
 ### No subtitles?
 
@@ -602,7 +616,7 @@ The soundtrack measurement is cached in the video's `analysis` folder (`context-
 OpenSubtitles.com, once you've saved a free login with `find_subs.py --set-opensubtitles` (stored in
 `~/.config/context-notes/opensubtitles.json`, mode 600); a file uploaded for your exact release comes first, since
 its timing will match. Last, it offers to write subtitles from the soundtrack with speech recognition
-(`<film>.<lang>.transcribed.srt`, in the video's `context-notes` folder). Whatever it finds is copied beside the
+(`<film>.<lang>.transcribed.srt`, in the video's `context-notes-files` folder). Whatever it finds is copied beside the
 video, where your player finds it too; nothing is moved.
 
 ### Repeated notes
@@ -636,7 +650,7 @@ each finished video once, for free. Options given only to `make_ass.py` by hand 
 
 Before a rebuild the app shows what will change: the box, the opacity and the speed now and after, the subtitles,
 and the files written (`context_notes.py --preview-rebuild` gives the same list in Terminal). Every rebuild keeps the
-`.notes.ass` it replaces as `<name>.notes.ass.bak`, then `.bak2` and so on, in the film's context-notes folder, so an
+`.notes.ass` it replaces as `<name>.notes.ass.bak`, then `.bak2` and so on, in the film's context-notes-files folder, so an
 older look can always be found again. The same dialog can also put the new notes inside the `.mkv` afterwards.
 
 ### Checking every note's timing
@@ -652,7 +666,7 @@ The sync check fixes one offset for the whole film. This goes note by note: it f
 10 s before each note (`--window 5` for less) in a speech-recognition transcript of the soundtrack, and reports the
 stretches where those lines are more than 0.7 s early or late. English subtitles on a German film are measured
 through the German ones. The transcript is made once (slow: very roughly a tenth of the running time) and shared with
-`analyze.py --align`. The note-by-note table is in `context-notes/<video>/analysis/alignment.txt`.
+`analyze.py --align`. The note-by-note table is in `context-notes-files/<video>/analysis/alignment.txt`.
 
 ### Notes file format
 
@@ -755,6 +769,14 @@ below), the plan's limit is reached, or Claude Code isn't installed or signed in
   is watching. Ctrl-C or Cancel stops the wait, keeping what's written. The week is never waited out.
 - `--pace 60` (`context_notes.py`, several videos): start each video that needs Claude at least 60 minutes after the
   last one started. Finished videos and rebuilds aren't waited for. Spreads a series over the plan's sessions.
+- `--at-once 3` (`context_notes.py`, several videos, only with `--yes` or in the app's queue): work on 3 videos at
+  the same time, 10 at most. The default is from Settings: 1 (one after another) unless "Work on several videos at
+  once" is on. Each video is a run of its own, so the parts of one video still go in order, each video picks up
+  where it stopped as usual, and every line says whose it is (`[2] ...`). It uses your plan, or API credits with
+  `--route api`, that many times as fast, and the stops are less exact: each video checks the limits before each
+  request, but the requests the others have already sent still finish. Once the plan can't go on, no more videos
+  are started. Without `--yes` it says so and goes one at a time, because several videos can't ask their questions
+  at once.
 
 **API credits from the start**: `--route api`, or "API credits" in Settings. API usage is billed to your Anthropic
 account, separately from a Claude plan.

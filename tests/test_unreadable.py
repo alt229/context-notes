@@ -3,7 +3,7 @@ import json
 import re
 
 import pytest
-from conftest import make_srt, message, needs_ffmpeg, place, run_cli
+from conftest import make_srt, message, needs_ffmpeg, place, run_cli, system_text
 from test_generate_notes import notes_for_each_part
 from test_pick_up import REFINE, asked, estimate, props, stretch_start
 from test_progress_and_cancel import LONG
@@ -44,7 +44,7 @@ def garbled(which):
     count = []
 
     def responder(n, body, headers):
-        if "You refine" in body["system"]:
+        if "You refine" in system_text(body):
             return refine_responder(n, body, headers)
         count.append(n)
         if len(count) == which:
@@ -124,7 +124,7 @@ def test_the_wrapper_asks_and_sends_only_those_lines(tmp_path, clip, api, api_ke
     assert r.returncode == 0, r.stdout + r.stderr
     assert "Send just those lines again? -> yes, send just those lines (automatic)" in r.stdout
     new = api.calls[sent:]
-    assert len(new) == 1 and "You refine" not in new[0]["body"]["system"]              # no frames step again
+    assert len(new) == 1 and "You refine" not in system_text(new[0]["body"])          # no frames step again
     assert "--extend" in r.stdout and "Checking the subtitles against the soundtrack" not in r.stdout
     r = run_cli("context_notes.py", "ep.mp4", "--yes", "--api-url", api.url, cwd=tmp_path, home_dir=home)
     assert "Already done" in r.stdout and len(api.calls) == sent + 1

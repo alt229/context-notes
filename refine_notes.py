@@ -21,7 +21,7 @@ What it does (the process used by hand for S01E01):
      report of every change (with the old wording) is saved next to it.
 
 make_ass.py then rebuilds the .ass; the old .ass is kept as <name>.ass.bak in the video's working folder
-(context-notes/<video file name>/, see workfiles.py).
+(context-notes-files/<video file name>/, see workfiles.py).
 The key and cost handling are the same as for --generate (see generate_notes.py).
 """
 import datetime

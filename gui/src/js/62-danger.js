@@ -74,13 +74,13 @@ async function listEmbed() {
   const biggest = Math.max(...todo.map((v) => v.size));
   $("embedIntro").textContent = `${plural(todo.length, "film")} (${sizeText(total)}) get their notes inside as a subtitle `
     + `track called "Context Notes". Nothing is re-encoded and nothing is sent to Claude. Each film is rewritten as a `
-    + `new file first, checked, then swapped in; your original is kept in its context-notes folder until you delete `
+    + `new file first, checked, then swapped in; your original is kept in its context-notes-files folder until you delete `
     + `it. It needs about ${sizeText(biggest)} free while it works. `
     + `About ${minsText(todo.reduce((n, v) => n + (v.seconds_low || 0), 0))} to `
     + `${minsText(todo.reduce((n, v) => n + (v.seconds_high || 0), 0))} on this NAS, estimated from its speed: each film `
     + `is read and rewritten whole. No Claude or API calls are made.`;
   const converting = todo.filter((v) => v.convert).length;
-  if (converting) $("embedIntro").textContent += ` ${plural(converting, "MP4 film")} become MKV first; each .mp4 is kept in context-notes/originals.`;
+  if (converting) $("embedIntro").textContent += ` ${plural(converting, "MP4 film")} become MKV first; each .mp4 is kept in context-notes-files/originals.`;
   $("embedList").replaceChildren(...todo.map((v) => el("li", {},
     el("p", { class: "tidyvideo" }, baseName(v.video)),
     el("p", { class: "tidyfiles" }, `${v.convert ? "Converts to MKV, then adds the notes" : v.action === "update" ? "Replaces the earlier notes inside" : "Adds the notes"} · ${sizeText(v.size)}${v.dropped ? ` · leaves out ${plural(v.dropped, "data track")}` : ""}`))));

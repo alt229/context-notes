@@ -23,7 +23,7 @@ Where it looks, in order (context_notes.py does the same when a video has no sub
 
 Whatever it finds is COPIED beside the video as <video name>.<lang>.srt (downloads are written there directly),
 so every other script, and your player, picks it up. Nothing is moved or changed where it was found. Subtitles
-written by speech recognition go in the video's working folder (context-notes/<video file name>/, see
+written by speech recognition go in the video's working folder (context-notes-files/<video file name>/, see
 workfiles.py) as <video name>.<lang>.transcribed.srt: the scripts find them there.
 """
 import argparse

@@ -148,6 +148,13 @@ def supports_effort(model):
     return not str(model).startswith(NO_EFFORT)
 
 
+def cached_system(system):
+    """Wrap a non-empty system prompt as a cacheable block (Anthropic prompt caching: 90% cheaper on cache reads)."""
+    if isinstance(system, str) and system:
+        return [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}]
+    return system
+
+
 def _call_api(key, model, system, user, url=API_URL, timeout=300, max_tokens=MAX_TOKENS, effort=None, web=False,
               before_more=None):
     """`user` is a string, or a list of content blocks (text and images).
@@ -161,7 +168,7 @@ def _call_api(key, model, system, user, url=API_URL, timeout=300, max_tokens=MAX
     the whole turn makes at most WEB_SEARCHES. A web request that times out isn't sent again: it may have been
     billed."""
     messages = [{"role": "user", "content": encode_images(user)}]
-    payload = {"model": model, "max_tokens": max_tokens, "system": system, "messages": messages}
+    payload = {"model": model, "max_tokens": max_tokens, "system": cached_system(system), "messages": messages}
     if effort and supports_effort(model):
         payload["output_config"] = {"effort": effort}
     if web:

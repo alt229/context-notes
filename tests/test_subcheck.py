@@ -140,7 +140,7 @@ def test_a_run_goes_on_with_damaged_subs_when_it_cant_do_better(tmp_path, monkey
 
 def test_a_film_with_notes_keeps_its_subtitles(tmp_path, monkeypatch, capsys):
     video, bad = film_with_damaged_subs(tmp_path)
-    notes = tmp_path / "context-notes" / video.name / f"notes-{video.stem}.json"
+    notes = tmp_path / "context-notes-files" / video.name / f"notes-{video.stem}.json"
     notes.parent.mkdir(parents=True)
     notes.write_text("{}")
     monkeypatch.setattr(find_subs, "os_load", lambda: (_ for _ in ()).throw(AssertionError("notes are anchored")))

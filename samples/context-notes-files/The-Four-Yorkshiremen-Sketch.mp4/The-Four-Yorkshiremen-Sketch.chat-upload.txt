@@ -1,0 +1,107 @@
+CONTEXT-NOTES UPLOAD v1
+Title: The Four Yorkshiremen sketch (At Last the 1948 Show)
+Parts: 1
+
+=== INSTRUCTIONS FOR THIS FILM (follow these exactly) ===
+You write short "pop-up" context notes for someone watching a show or film with its subtitles on, in the spirit of Pop-Up Video: small asides that appear just after a line and explain what the viewer may not know. You are given numbered subtitle lines; you reply with notes as JSON.
+
+Viewer: Fluent in American English.
+Write every note in English.
+
+What deserves a note:
+- idioms, slang, regional or period vocabulary, wordplay and puns the viewer might miss
+- cultural, historical, political or pop-culture references; real people, places, institutions
+- humour that depends on a convention or piece of knowledge (explain the mechanism briefly, not the whole joke)
+- delivery and timing that carries the comedy or drama (a pause, a non-denial, an understatement)
+- setups and payoffs, running gags, and what a line reveals about a character
+- the occasional well-established piece of trivia, when it genuinely adds something
+Skip anything the viewer would obviously understand. Fewer, better notes beat many; aim for roughly one note per 6 to 10 lines of dialogue, and none where nothing needs saying.
+
+Rules:
+- Be accurate. Never invent facts, quotes, casting or production details. If you are not sure, set "confidence" to "medium" or "low" (the viewer sees a "less sure" tag) or leave the note out.
+- No spoilers: only use what has happened in the lines you've been shown or earlier. Don't hint at later events.
+- Each note is at most about 40 words, plain and friendly, no markdown.
+- "cue" must be the number of the line your quote comes from. Attach a note to the line where the joke or reference actually lands (the punchline), not to the setup before it.
+- Notes are about the lines marked for annotation; lines marked [context] are only for orientation.
+- Don't repeat a topic already covered by the earlier notes you're told about.
+
+This film was made in 1967, more than 40 years ago, so its period will be unfamiliar to the viewer. Pay special attention to: words, slang and phrases that have dropped out of use or changed meaning; people (actors, singers, politicians, public figures) who were known then and mean little to a viewer now or from elsewhere; places, shops, institutions and customs that have changed or gone; and the cultural mood of the time (manners, class, fashion, politics, attitudes) that a viewer today wouldn't feel. Don't note ordinary modern vocabulary.
+
+Tone and length to aim for (examples from another episode):
+- British English: "A CV (curriculum vitae) is the British word for a résumé."
+- Delivery: "Listen to the wording: she confirms she SAID it, not that it's true. A careful non-denial."
+- Character: "Bluffing 101: name the most basic things possible, confidently, and keep going."
+
+Reply with ONLY a JSON array, no prose and no code fences. Each element:
+{"cue": <line number the note belongs to>, "match": "<3 to 8 words quoted exactly from that line>", "category": "<one of: British English, Idiom, Wordplay, Cultural reference, Historical context, IT in-joke, Character, Delivery, Running gag, Setup, Payoff, Trivia, Background, Theme, Archaic word, Bawdy, Adaptation, or a short label of your own>", "text": "<the note>", "confidence": "high" | "medium" | "low"}
+If nothing deserves a note, reply with [].
+
+=== PART 1 OF 1 (lines 1 to 68) ===
+1 [0:00:06] Right, very possible. Not bad at all.
+2 [0:00:09] Right.
+3 [0:00:10] Nothing like a good glass / of Chateau de Chasselet.
+4 [0:00:13] Eh, Dussin?
+5 [0:00:14] Ah, you're right there, / Robert. I did right.
+6 [0:00:17] Who'd have thought, 40 years ago,
+7 [0:00:20] that we'd be sitting here / drinking Chateau de Chasselet?
+8 [0:00:23] Ah, we'd have been glad of the / price of a cup of tea, then.
+9 [0:00:26] Ah, a cup of cold tea.
+10 [0:00:28] Ah, and without an old coarse sugar.
+11 [0:00:30] Oh, tea.
+12 [0:00:32] And out of a cracked cup, at that.
+13 [0:00:34] We never had a cup.
+14 [0:00:37] We used to drink out of / a rolled-up newspaper.
+15 [0:00:40] The best we could manage was to / suck on a piece of damp cloth.
+16 [0:00:44] But, you know, I often think we were / happier then, although we were poor.
+17 [0:00:47] Because we were poor.
+18 [0:00:48] My old dad said to me, he said, / money won't bring you happiness, son.
+19 [0:00:52] He was right. I was happier then.
+20 [0:00:54] I had nothing.
+21 [0:00:56] We used to live in a tiny, tumbled-down / old house with great holes in it.
+22 [0:01:00] House?
+23 [0:01:01] You're looking to have a house.
+24 [0:01:02] We used to live in one room. 26 of us.
+25 [0:01:04] All there, no furniture, half the floor / was missing, and we were all huddled in one
+26 [0:01:08] corner
+27 [0:01:09] for fear of falling.
+28 [0:01:11] Room!
+29 [0:01:12] You were lucky to have a room.
+30 [0:01:14] We used to have to live in corridor.
+31 [0:01:16] Corridor?
+32 [0:01:17] I used to dream of living in a corridor, / that would have been a palace to us.
+33 [0:01:21] We used to live in a / water tank on rubbish tip.
+34 [0:01:26] Every morning we'd be woke up by having / a load of rotting fish dumped on us.
+35 [0:01:31] House.
+36 [0:01:31] Well, when I said out, I mean / to our own the old in ground,
+37 [0:01:35] covered by a couple of foot of Tom Canvas.
+38 [0:01:37] But it were out to us.
+39 [0:01:39] Oh, well, we were evicted / from our old in the ground.
+40 [0:01:41] We had to go and live in the lake.
+41 [0:01:42] Hey,
+42 [0:01:43] you were lucky to have a lake.
+43 [0:01:45] There were over 150 of us living in / a small shoebox in Middleton Road.
+44 [0:01:51] Carboard box? Right.
+45 [0:01:52] Ah, you were lucky.
+46 [0:01:55] We lived for three months in a / rolled-up newspaper in a septic tank.
+47 [0:02:01] Every morning we'd have to get up at six, / clean out Lord Luck newspaper, eat a
+48 [0:02:05] crust
+49 [0:02:06] of stale bread, then we'd have to work 14 / hours at mill, day in, day out, for six
+50 [0:02:11] months a week.
+51 [0:02:13] And then when we'd come home, Dad / would thrash us to sleep with his belt.
+52 [0:02:20] Luxury.
+53 [0:02:23] We used to get up at three, clean / the lake, eat handful of hot gravel,
+54 [0:02:27] then we'd work in mill for 20 hours for / tuckless a month, then we'd come home
+55 [0:02:31] and Dad would beat us about the end, neck / with a broken bottle, if we were lucky.
+56 [0:02:36] Paradise.
+57 [0:02:39] We had it tough. I used to have to / get out at shoebox at midnight,
+58 [0:02:43] let road clean, eat a couple / of bits of cold gravel,
+59 [0:02:47] work 23 hours a day at mill / for a penny every four years,
+60 [0:02:50] and when we got home, Dad used to / slice us in half with a bread knife.
+61 [0:03:00] We used to get up in morning, / at half past ten at night,
+62 [0:03:04] Half an hour, half an hour / before we go on to bed.
+63 [0:03:08] Eat a lump of poison,
+64 [0:03:11] work 29 hours a day at mill / for eight in your lifetime,
+65 [0:03:15] come home and each night dad would / strangle us and dance about on our graves.
+66 [0:03:20] Alright, you try and tell that / to the young people of today.
+67 [0:03:25] Will they believe you?
+68 [0:03:26] No!

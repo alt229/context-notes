@@ -37,7 +37,7 @@ On Windows, run every `python3` below as `python` (`python3` there is the Micros
 2. **Check sync before writing.** Delegate to **subtitle-prep** (sync only, there are no notes yet). If the timing
    drifts, ask the user whether to re-time first (`analyze.py --align`, slow and local).
 3. **Prepare.** Run `python3 chat_notes.py prepare "<video>" "<srt>" [options]`. It writes `<stem>.chat-upload.txt`
-   where the video's working files go and prints the path: `context-notes/<video file name>/` beside the video, or
+   where the video's working files go and prints the path: `context-notes-files/<video file name>/` beside the video, or
    beside the video itself for a film an earlier version started. Note the number of parts N. Replies go in
    `"<that folder>/<stem> chat-replies/"`.
 4. **Write.**

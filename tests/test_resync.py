@@ -205,6 +205,6 @@ def test_resync_finds_the_notes_when_the_file_type_changed(tmp_path, home):
     assert notes.parent.name == "ep.mp4"
     r = run_cli("context_notes.py", video, "--resync", "--yes", cwd=tmp_path, home_dir=home, env_extra=SOUND_ONLY)
     assert r.returncode == 0, r.stdout + r.stderr
-    assert "Renamed context-notes/ep.mp4/ to context-notes/ep.mkv/" in r.stdout
+    assert "Renamed context-notes-files/ep.mp4/ to context-notes-files/ep.mkv/" in r.stdout
     assert (workfiles.folder(video) / "notes-ep.json").exists() and not notes.exists()
     assert "already fit this copy" in r.stdout                        # the same copy: nothing to move

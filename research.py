@@ -21,7 +21,7 @@ Where the facts come from:
 Each fact says where in the film it belongs, its source, how sure Claude is, and whether it gives away something
 that happens later in the film (a spoiler). Real-world facts about the cast and crew never count as spoilers.
 
-The sheet is facts-<video name>.json in the video's working folder (context-notes/<video file name>/). It is saved
+The sheet is facts-<video name>.json in the video's working folder (context-notes-files/<video file name>/). It is saved
 after every request, so a run that stops picks up where it left off. make_ass.py --behind-the-scenes writes the
 notes from it, and context_notes.py --behind-the-scenes runs this first.
 """

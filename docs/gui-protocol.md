@@ -125,6 +125,17 @@ The run form's `/api/run` takes `week_stop_at` (percent; `--week-stop-at`), `wai
 `pace_minutes` (`--pace`); each left out (or empty) means Settings decides. Settings keeps `week_stop_at` (1 to 100,
 default 90), `wait_for_reset` (default false) and `pace_minutes` (0 to 1440, default 0).
 
+**Several videos at once.** Settings also keeps `at_once` (default false) and `at_once_videos` (a whole number from 2
+to 10, default 3); the run form has no field for them. They only apply to a run that asks nothing (`--queued`, or
+`--yes`): `context_notes.py --at-once N` then starts each video as a run of its own (`--only VIDEO`, an internal
+option) and passes on what it says:
+- its ordinary lines, with the video's number in front: `[2] Writing the notes ...`;
+- of its events, only `video-result`, `review`, `usage`, `waiting` and `route`. Its `step`, `progress`, `estimate`
+  and `status` events are dropped (several videos' bars at once mean nothing), and a `plan-stop` is sent once, at the
+  end, for the whole run;
+- `video` is sent as each video starts, so several can be "working" at the same time, and their `video-result`s
+  come in the order they finish.
+
 ### `progress`
 
 This reports how far a long task has got, for a progress bar.
@@ -198,8 +209,9 @@ change files answer 409, and `/api/cancel` cancels the item and pauses the queue
   notes yet. The next run asks `notes.unreadable` and sends just those lines again. A video with any isn't `done`.
 - `refine_unreadable`: the same for the frames step: stretches of the film whose replies couldn't be read. The next
   refine asks `refine.unreadable` and sends just those.
-- `tidy`: how many working files an earlier version left beside this video. They work where they are; `tidy.py`
-  moves them into its `context-notes` folder (README, "Where the files go"). 0 when there are none.
+- `tidy`: how many working files an earlier version left beside this video, plus 1 when its folder's working-files
+  folder still has its old name (`context-notes`). They work where they are; `tidy.py` moves them into its
+  `context-notes-files` folder and renames the old one (README, "Where the files go"). 0 when there's nothing to tidy.
 - `size`: the picture's `WIDTHxHEIGHT` (`null` when it can't be read), and `low_res`: smaller than 1920x1080 both
   ways. Plex burns subtitles in at the video's own size, so on a TV app such a film's notes look soft; the page
   says so (README, "Plex and TV apps").
@@ -212,15 +224,19 @@ change files answer 409, and `/api/cancel` cancels the item and pauses the queue
   when the film hasn't been looked up yet (a video with no notes and no finished look-up isn't `done`). The
   `rebuild` check also covers the spoiler choice (`--spoilers`, or the film's own).
 
-### `tidy`, `tidy-skip` and `tidy-done`
+### `tidy`, `tidy-rename`, `tidy-skip` and `tidy-done`
 
-`tidy.py` lists what it would move, one `tidy` per video, and one `tidy-skip` per file it leaves where it is. After
-moving, `tidy-done` says how it went (the app's Tidy button runs it with `--dry-run`, then `--yes`):
+`tidy.py` lists what it would move, one `tidy` per video, and one `tidy-skip` per file it leaves where it is. Before
+those, one `tidy-rename` per working-files folder that still has its old name, `context-notes` (`merge` is true when
+a `context-notes-files` folder is already beside it, so what's inside moves into that one). After the work,
+`tidy-done` says how it went: `renamed` folders, `moved` items, and what was left where it is (the app's Tidy button
+runs it with `--dry-run`, then `--yes`):
 
 ```
-@context-notes {"v": 1, "type": "tidy", "video": "/Movies/Amelie.mkv", "folder": "/Movies/context-notes/Amelie.mkv", "items": [{"from": "notes-Amelie.json", "to": "notes-Amelie.json", "folder": false}, {"from": "Amelie analysis", "to": "analysis", "folder": true}]}
+@context-notes {"v": 1, "type": "tidy", "video": "/Movies/Amelie.mkv", "folder": "/Movies/context-notes-files/Amelie.mkv", "items": [{"from": "notes-Amelie.json", "to": "notes-Amelie.json", "folder": false}, {"from": "Amelie analysis", "to": "analysis", "folder": true}]}
 @context-notes {"v": 1, "type": "tidy-skip", "path": "/Movies/notes-Film.json", "reason": "it could belong to Film.mkv or Film.mp4"}
-@context-notes {"v": 1, "type": "tidy-done", "moved": 2, "problems": []}
+@context-notes {"v": 1, "type": "tidy-rename", "from": "/TV/Show/context-notes", "to": "/TV/Show/context-notes-files", "merge": false}
+@context-notes {"v": 1, "type": "tidy-done", "moved": 2, "renamed": 1, "problems": []}
 ```
 
 ### `film-ids`
@@ -265,7 +281,7 @@ a film (`src`, `dst`, `change`: `rename` for a file, `work` for a notes folder).
 `embed-plan` per video that has a `.notes.ass`. `action` is `add`, `update` (the notes changed since they were put
 inside), `current` (nothing to do) or `skip` (`reason` says why: an `.mp4` without `--convert`, notes that only cover
 part of the film, a link). `convert` is true for an `.mp4` that `--convert` will make into an `.mkv` first (its `.mp4`
-is then kept in `context-notes/originals`). `size` is the film's size in bytes, `dropped` is how many data tracks (a camera's timecode) an `.mkv` can't hold are left out, and `seconds_low` and `seconds_high` are a rough range for reading and
+is then kept in `context-notes-files/originals`). `size` is the film's size in bytes, `dropped` is how many data tracks (a camera's timecode) an `.mkv` can't hold are left out, and `seconds_low` and `seconds_high` are a rough range for reading and
 rewriting it on the NAS (an estimate from the disk's speed, not a promise). While it works it sends `embed-video` and `embed-result` for each film
 (`result` is `embedded` or `stopped`, with a `reason`), and `progress` events with `task` `embed` and `unit`
 `seconds` (how much of the film has been copied). `--delete-backups` lists each kept original as `embed-backup`.
@@ -323,7 +339,8 @@ The ids are stable, so a GUI can show its own wording or a special dialog. The `
 | `resync.folder` | `context_notes.py --resync` | y / n (y) | The video has no notes under its name, but its working folder exists under another file type (`.mp4` for an `.mkv`): rename the folder so the video finds its notes? |
 | `resync.move` | `context_notes.py --resync` | y / n (y) | Move the on-screen notes by the measured change, place the dialogue notes at the new offset, and rebuild (the notes file is kept as `.bak`)? |
 | `resync.align` | `context_notes.py --resync` | y / n (y) | Re-time the subtitles to the new copy with speech recognition, move each on-screen note as the lines around it moved, and rebuild (the notes file and the subtitles are kept as `.bak`)? Asked when faster-whisper is installed; `resync.move` otherwise |
-| `tidy.move` | `tidy.py` | y / n (y) | Move the working files listed above into their `context-notes` folders |
+| `tidy.rename` | `tidy.py` | y / n (y) | Rename the working-files folders listed above from their old name, `context-notes`, to `context-notes-files`? Nothing inside them changes. (n: nothing is renamed or moved; the old name keeps working) |
+| `tidy.move` | `tidy.py` | y / n (y) | Move the working files listed above into their `context-notes-files` folders |
 | `ids.which` | `film_ids.py` | 1 / 2 / 3 / 4 / n (n) | A search by title found more than one film that might be this video, or one that doesn't fit its year: which is it? (n: leave it without ids) |
 | `ids.write` | `film_ids.py` | y / n (y) | Write the ids listed above into these films' notes files and `.ass` headers (each file kept as a `.bak`) |
 | `venv.replace` | `make_venv.py` | y / n (**n**) | `.venv` was made with another Python than `.python-version` says: rename it to `.venv-<version>` (kept) and make a new one? Not run by the app |
@@ -367,7 +384,7 @@ It's a list (`prompts.YES_TO_ALL`), so a question added later is asked until it'
   prints the estimate (and sends the `estimate` event), then stops with exit code 0.
   - No API key is needed, and nothing is sent.
   - No notes, `.bak` or `.ass` files are written.
-  - `--refine` still analyses the video. That's kept in `context-notes/<video file name>/analysis/`, so the real run is quicker.
+  - `--refine` still analyses the video. That's kept in `context-notes-files/<video file name>/analysis/`, so the real run is quicker.
   - It works on one step at a time.
 
 ## Example

@@ -22,6 +22,7 @@ EFFORTS = ("", "low", "medium", "high", "xhigh", "max")               # "" = hig
 BACKGROUNDS = ("see-through", "dark", "none")                         # make_ass.BACKGROUNDS (checked by a test)
 FRAMES = ("keyframes", "dense")
 ROUTES = ("plan", "api")                  # your Claude plan (through Claude Code), or API credits
+AT_ONCE_MAX = 10                          # the most videos a run works on at once (context_notes.py --at-once)
 SPOILERS = ("include", "leave-out", "ask")   # Behind the Scenes notes that give away something later in the film
 
 BUILT_IN = {
@@ -31,6 +32,8 @@ BUILT_IN = {
     "week_stop_at": 90,                   # on the plan: stop starting requests at this much of its weekly limit (100: off)
     "wait_for_reset": False,              # on the plan: wait for a full 5-hour session to reset instead of stopping
     "pace_minutes": 0,                    # several videos: start each one at least this long after the last (0: off)
+    "at_once": False,                     # runs that ask nothing (the queue, --yes): work on several videos at once
+    "at_once_videos": 3,                  # ...this many (2 to AT_ONCE_MAX), when at_once is on
     "claude_path": "",                    # where Claude Code is, when it isn't on the PATH or in the usual places
     "quality": "best",                    # "best" (Opus) or "cheaper" (Sonnet)
     "effort": "",                         # "" = high
@@ -60,6 +63,8 @@ KEYS = {
     "week_stop_at": ("number", (1, 100)),
     "wait_for_reset": ("bool", None),
     "pace_minutes": ("number", (0, 1440)),
+    "at_once": ("bool", None),
+    "at_once_videos": ("whole", (2, AT_ONCE_MAX)),
     "claude_path": ("text", 1024),
     "quality": ("choice", ("best", "cheaper")),
     "effort": ("choice", EFFORTS),
@@ -104,6 +109,8 @@ def check(key, value):
         ok = isinstance(value, str) and len(value) <= spec and not any(c in value for c in "\r\n\t")
     elif kind == "number":
         ok = _number(value, *spec)
+    elif kind == "whole":
+        ok = _number(value, *spec) and value == int(value)
     else:                                   # number_or_none
         ok = value is None or _number(value, *spec)
     if not ok:
@@ -175,7 +182,8 @@ def cli_defaults():
             "notes_language": s["notes_language"] or None, "frames": s["frames"],
             "check_alignment": s["check_alignment"], "recursive": s["recursive"], "offline": s["offline"],
             "download_subs": s["download_subs"], "yes_to_all": s["yes_to_all"], "subs_check": s["check_subs"],
-            "replace_bad_subs": s["replace_bad_subs"], "pace": s["pace_minutes"]}
+            "replace_bad_subs": s["replace_bad_subs"], "pace": s["pace_minutes"],
+            "at_once": int(s["at_once_videos"]) if s["at_once"] else 1}
 
 
 def route_defaults():

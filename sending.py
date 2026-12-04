@@ -292,12 +292,17 @@ class Tokens:
     """The tokens a run has used so far, from each reply's `usage`."""
 
     def __init__(self):
-        self.input = self.output = 0
+        self.input = self.output = self.cache_creation = self.cache_read = 0
 
     def add(self, reply):
         used = reply.get("usage", {})
-        self.input += used.get("input_tokens", 0)
-        self.output += used.get("output_tokens", 0)
+        uncached = int(used.get("input_tokens") or 0)
+        created = int(used.get("cache_creation_input_tokens") or 0)
+        read = int(used.get("cache_read_input_tokens") or 0)
+        self.input += uncached + created + read
+        self.cache_creation += created
+        self.cache_read += read
+        self.output += int(used.get("output_tokens") or 0)
 
 
 def send_parts(run, jobs, send, step, done_before, assume_yes):

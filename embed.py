@@ -18,7 +18,7 @@ A film with a Behind the Scenes track (<video>.behind-the-scenes.notes.ass, from
 gets that too, as a second track called "Behind the Scenes": choose either one in the player.
 
 How it stays safe:
-  - The new file is made first, in the film's context-notes folder (which media servers skip), and checked: the
+  - The new file is made first, in the film's context-notes-files folder (which media servers skip), and checked: the
     same length, the same tracks, chapters and fonts, plus the new one. Only then is it swapped in.
   - Your original is kept there as <film>.original.mkv until you delete it (--delete-backups does, for films that
     now have the notes). Embedding again later (the notes changed) replaces the Context Notes track, never adds a
@@ -62,7 +62,7 @@ CONTAINERS = {".mkv"}
 SPACE_MARGIN = 0.02                      # free space needed: the film's size plus this much, plus 64 MB
 VERIFY_SIZE = 0.99                       # the new file can't be smaller than this much of the old one
 VERIFY_SIZE_CONVERTED = 0.9              # a converted film can differ in size a little from its .mp4 (container overhead)
-CONVERT_FROM = {".mp4"}                  # --convert: these become .mkv first; the .mp4 goes to context-notes/originals
+CONVERT_FROM = {".mp4"}                  # --convert: these become .mkv first; the .mp4 goes to context-notes-files/originals
 # How fast bytes move to and from the NAS: one 1 GB read and one 1 GB write, measured 2026-10-26 during a ZFS scrub.
 # Only for the rough time shown before embedding; it is not a promise.
 READ_MBPS = 48
@@ -152,7 +152,7 @@ def next_backup_path(video):
 def kept_originals(video):
     """Every original embedding has kept for this film, the ones --delete-backups frees: <stem>.original.mkv and
     any .original2.mkv ..., a left-over .previous, and for a film converted to .mkv its .mp4 in
-    context-notes/originals (found whatever the case of its ending: Film.MP4)."""
+    context-notes-files/originals (found whatever the case of its ending: Film.MP4)."""
     video = Path(video)
     kept = [p for p in (backup_path(video), *extra_backups(video), previous_path(video)) if p.exists()]
     if video.suffix.lower() == ".mkv":
@@ -166,12 +166,12 @@ def kept_originals(video):
 
 def stranded(folder):
     """[(where the film should be, its kept original)] for films missing from `folder` whose original is still in the
-    context-notes folder: a swap that was stopped half-way and couldn't put the film back (see swap_in). Only
+    context-notes-files folder: a swap that was stopped half-way and couldn't put the film back (see swap_in). Only
     reported, never moved: a film someone took away on purpose leaves the same files behind."""
     folder = Path(folder)
     out = []
     try:
-        dirs = sorted(p for p in (folder / workfiles.FOLDER).iterdir() if p.is_dir())
+        dirs = sorted(p for p in workfiles.base(folder).iterdir() if p.is_dir())
     except OSError:
         return out
     for d in dirs:
@@ -193,10 +193,10 @@ def stranded_text(video, kept):
 
 
 def originals_path(video):
-    """Where the .mp4 of a film converted to .mkv is kept: context-notes/originals/ beside it. Names are unique within
+    """Where the .mp4 of a film converted to .mkv is kept: context-notes-files/originals/ beside it. Names are unique within
     one folder, so one originals folder per folder is enough."""
     video = Path(video)
-    return video.parent / workfiles.FOLDER / "originals" / video.name
+    return workfiles.base(video.parent) / "originals" / video.name
 
 
 def move_working_folder(old, new):
@@ -277,7 +277,7 @@ def partial_notes(video, track=CONTEXT_TRACK):
 def inspect(video, convert=False, only=None):
     """What embedding would do for one video: {"video", "action", "reason", "size", "new", "tracks", ...}.
     action: add, update, current (nothing to do), or skip (reason says why). convert: an .mp4 is rewritten as an
-    .mkv first (CONVERT_FROM), and its original goes to context-notes/originals. "tracks": each of our tracks with
+    .mkv first (CONVERT_FROM), and its original goes to context-notes-files/originals. "tracks": each of our tracks with
     an .ass beside the film, with its own action; "new": the tracks the new file gets (all of them, rewritten
     together, when any one needs it); "old": the streams of ours those replace. `only`: judge just that track (for
     the page: is this track inside, and current?)."""
@@ -564,7 +564,7 @@ def verify(before, after, item, size_before, size_after):
 
 def swap_in(video, tmp, target=None, away=None, ours=False):
     """The new file takes the film's place (target: its .mkv, for a converted film). The original goes to its
-    context-notes folder, or to away (a converted film's context-notes/originals). ours: the film being replaced
+    context-notes-files folder, or to away (a converted film's context-notes-files/originals). ours: the film being replaced
     already carries our track (an update), so with the first original already kept it is only an earlier embedded
     version and isn't kept. A film without our track is always kept: as <stem>.original.mkv, or beside an original
     already there as .original2.mkv ... (another copy of the film under the same name). Returns where this film's
@@ -687,10 +687,10 @@ def embed_all(items, make_default):
         else:
             if item.get("convert"):
                 print(f"Done: {v.name} is now {v.with_suffix('.mkv').name}, with the notes inside. The .mp4 is kept as "
-                      f"{os.path.join(workfiles.FOLDER, 'originals', v.name)}.", flush=True)
+                      f"{os.path.join(workfiles.base(v.parent).name, 'originals', v.name)}.", flush=True)
             else:
                 print(f"Done: the notes are inside {v.name}. The original is kept as "
-                      f"{os.path.join(workfiles.FOLDER, v.name, (kept or backup_path(v)).name)}.", flush=True)
+                      f"{os.path.join(workfiles.base(v.parent).name, v.name, (kept or backup_path(v)).name)}.", flush=True)
             prompts.event("embed-result", path=str(v), result="embedded", reason=None)
             results.append((v, None))
     return results

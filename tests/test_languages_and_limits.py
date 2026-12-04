@@ -2,7 +2,7 @@
 import json
 
 import pytest
-from conftest import make_srt, run_cli
+from conftest import make_srt, run_cli, system_text
 from test_generate_notes import notes_for_each_part
 
 import analyze
@@ -150,7 +150,8 @@ def test_generate_for_a_french_film_with_original_subtitles(tmp_path, api, api_k
                        original_srt=orig)
     body = api.calls[0]["body"]
     assert "‹fr: Réplique française numéro 3›" in body["messages"][0]["content"]
-    assert "The film is in French" in body["system"] and "Translation" in body["system"]
+    system = system_text(body)
+    assert "The film is in French" in system and "Translation" in system
     assert spec["film_language"] == "fr" and spec["original_subtitles"] == "film.fr.srt"
     assert "French" in spec["audience"] and spec["notes"][1]["match"] == "English line 2"
 
@@ -158,7 +159,7 @@ def test_generate_for_a_french_film_with_original_subtitles(tmp_path, api, api_k
 def test_generate_for_an_english_show_is_unchanged(tmp_path, api, api_key_file):
     api.responder = notes_for_each_part
     spec = gn.generate(make_srt(tmp_path / "ep.srt", n=5), tmp_path / "n.json", assume_yes=True, api_url=api.url)
-    system = api.calls[0]["body"]["system"]
+    system = system_text(api.calls[0]["body"])
     assert "The film is in" not in system and "A CV (curriculum vitae)" in system and "{" not in system.split("Reply")[0]
     assert "film_language" not in spec and "limit" not in spec
 
@@ -196,7 +197,7 @@ def test_generate_with_french_subtitles_quotes_french_and_explains_in_english(tm
     srt = make_srt(tmp_path / "film.fr.srt", n=10, text="Je ne sais pas ce que tu veux dire, réplique {i}")
     api.responder = notes_for_each_part
     spec = gn.generate(srt, tmp_path / "n.json", assume_yes=True, api_url=api.url, film_language="fr")
-    system = api.calls[0]["body"]["system"]
+    system = system_text(api.calls[0]["body"])
     assert "The subtitles are in French too" in system and "explain it in English" in system
     assert "never translate the quote" in system and "Poser un lapin" in system
     assert "what the subtitles lose" not in system                       # that's for reading a translation

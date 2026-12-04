@@ -26,7 +26,7 @@ fans watching it again): before step 3 Claude looks the film up (research.py: it
 web, keeping a source for every fact), steps 3 and 4 place those facts on the film, and step 5 leaves
 <video>.behind-the-scenes.notes.ass beside the video. Notes that give away something later are marked as spoilers;
 --spoilers (or Settings) decides whether they're shown.
-Working files (the notes file, re-timed subtitles, reports, frames) go in context-notes/<video file name>/ beside
+Working files (the notes file, re-timed subtitles, reports, frames) go in context-notes-files/<video file name>/ beside
 the video (see workfiles.py). Files earlier versions left beside the video still work; tidy.py moves them in.
 Steps already done are skipped (the notes file records them), so it is safe to stop and run it again. A finished
 video whose .ass is out of date (a new look, or the notes file was edited) just has its .ass rebuilt, for free.
@@ -74,7 +74,7 @@ def say(msg=""):
 
 def show_cmd(cmd, cwd=None):
     """How the command looks typed by hand: scripts as "$CN/name.py", files in the video's folder (and its
-    context-notes folder) relative to it."""
+    context-notes-files folder) relative to it."""
     def short(a):
         a = str(a)
         if a.startswith(str(HERE) + os.sep):
@@ -134,7 +134,7 @@ def find_videos(path, recursive=False):
     pattern = "**/*" if recursive else "*"
     return sorted(p for p in path.glob(pattern)
                   if p.is_file() and p.suffix.lower() in analyze.VIDEO_EXTS and not p.name.startswith(".")
-                  and workfiles.FOLDER not in p.relative_to(path).parts)
+                  and not set(workfiles.FOLDERS) & set(p.relative_to(path).parts))
 
 
 nfc = workfiles.nfc
@@ -205,7 +205,7 @@ def bts(opts):
 
 def notes_path_for(video, srt, opts=None):
     """An existing notes file for this video (by video name, subtitle name, or the aligned subtitle name),
-    else notes-<video name>.json in its working folder (context-notes/<video>/). For the Behind the Scenes track:
+    else notes-<video name>.json in its working folder (context-notes-files/<video>/). For the Behind the Scenes track:
     behind-the-scenes-<video name>.json there."""
     if bts(opts):
         return workfiles.bts_notes_path(video)
@@ -508,6 +508,145 @@ def plan_stopped(opts):
         return None
     import usage
     return usage.week_full() or (None if opts.wait_for_reset else usage.session_full())
+
+
+# ---------------------------------------------------------------- several videos at once (2026-12-01)
+# A run that asks nothing (--yes, or the app's queue) can work on several videos at the same time. Each video is a
+# run of this script of its own (--only), so it keeps its own pick-up, its own stops and its own working folder,
+# exactly as when the videos go one after another; the parts of one video still go in order.
+FORWARDED = ("usage", "waiting", "route", "review")    # a video's events the app still wants (docs/gui-protocol.md)
+STOP_WAIT = 30                                         # seconds the videos get to keep what they have after Ctrl-C
+
+
+def at_once(opts, videos):
+    """How many of `videos` this run works on at the same time: 1 unless --at-once (or Settings) asks for more and
+    nobody is there to answer questions (several videos asking at once can't be answered)."""
+    count = min(int(getattr(opts, "at_once", 1) or 1), len(videos))
+    if count < 2 or opts.only or opts.resync:
+        return 1
+    if not opts.yes:
+        say("\nSeveral videos at once (--at-once, or Settings, Claude) is only for runs that ask nothing: --yes, or "
+            "the app's queue. This run goes one video at a time.")
+        return 1
+    return count
+
+
+def at_once_warning(count, opts):
+    api = opts.route == "api" or opts.api_fallback > 0
+    return (f"Working on up to {count} videos at once (--at-once, or Settings, Claude). This uses up your "
+            f"{'API credits' if opts.route == 'api' else 'Claude plan' + (' (and then API credits)' if api else '')} "
+            f"about {count} times as fast, and the stops are less exact: when a limit is reached (90% of a 5-hour "
+            f"session, the weekly stop{', the API credit allowed' if api else ''}), the requests already sent for "
+            f"the other videos still finish, so it can go past it.")
+
+
+def start_video(video, child_args):
+    """One video's own run: this script again with --only. It answers to nobody (no stdin), and speaks the app's
+    protocol whatever this run speaks, so its result and its reasons can be read. It stays in this run's process
+    group: Ctrl-C, or the app's Cancel, reaches it as it reaches a step."""
+    env = {**os.environ, prompts.ENV: "json", "PYTHONUNBUFFERED": "1", "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
+    return subprocess.Popen([sys.executable, str(HERE / "context_notes.py"), *child_args, "--only", str(video)],
+                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                            encoding="utf-8", errors="replace", bufsize=1, env=env)
+
+
+def run_together(videos, opts, child_args, count, start=start_video):
+    """Work on `videos`, up to `count` at the same time, in order. Returns {video: result}, like the loop in main().
+    Every line a video prints is shown with its number in front ("[2] ..."). When the plan can't go on, no more
+    videos are started (the ones running stop by themselves at their next request)."""
+    import queue
+    import threading
+    lines = queue.Queue()
+
+    def read(k, p):
+        for line in p.stdout:
+            lines.put((k, line.rstrip("\r\n")))
+        lines.put((k, None))                     # the end of its output
+
+    say("\n" + at_once_warning(count, opts))
+    todo = list(enumerate(videos, 1))
+    running, results = {}, {}                    # running: number -> (video, its process)
+    halted, plan_stop, last_start = None, None, None
+
+    def finished(k):
+        video, p = running.pop(k)
+        code = p.wait()
+        if video not in results:                 # it ended without saying how: a crash, or it was cancelled (130)
+            results[video] = "stopped"
+            if code != 130:                      # a cancelled video sends no result (docs/gui-protocol.md)
+                prompts.event("video-result", path=str(video), result="stopped",
+                              reason=f"It ended without a result (exit code {code}). Its lines in the log say more.")
+        say(f"[{k}] {video.name}: {results[video]} ({len(results)} of {len(videos)} finished)")
+        return video
+
+    def handle(k, line):
+        nonlocal plan_stop
+        video = running[k][0]
+        if not line.startswith(prompts.PREFIX):
+            if line.strip():
+                say(f"[{k}] {line}")
+            return
+        try:
+            ev = json.loads(line[len(prompts.PREFIX):])
+        except ValueError:
+            return
+        kind = ev.get("type")
+        fields = {a: b for a, b in ev.items() if a not in ("v", "type")}
+        if kind == "video-result":
+            results[video] = ev.get("result") or "stopped"
+            prompts.event(kind, **fields)
+        elif kind == "plan-stop":
+            plan_stop = plan_stop or ev.get("reason")
+        elif kind in ("question", "input"):      # nobody to ask: it takes the safe answer by itself
+            say(f"[{k}] (asked, with nobody to answer) {ev.get('text') or ev.get('id')}")
+        elif kind in FORWARDED:
+            prompts.event(kind, **fields)
+
+    try:
+        while todo or running:
+            while todo and len(running) < count and not halted:
+                k, video = todo.pop(0)
+                last_start = pace(video, opts, last_start)
+                say(f"\n=== [{k}] {video.name}  ({k} of {len(videos)}) ===")
+                prompts.event("video", path=str(video), index=k, total=len(videos))
+                p = start(video, child_args)
+                running[k] = (video, p)
+                threading.Thread(target=read, args=(k, p), daemon=True).start()
+            if not running:
+                break
+            try:
+                k, line = lines.get(timeout=0.5)
+            except queue.Empty:
+                continue
+            if line is not None:
+                handle(k, line)
+                continue
+            video = finished(k)
+            if results[video] == "stopped" and not halted:
+                halted = plan_stop or plan_stopped(opts)
+                if halted and todo:
+                    say(f"! {halted} The {len(todo)} video(s) not started yet wait for it"
+                        + ("." if opts.queued else ": run the same command again then."))
+    except KeyboardInterrupt:                    # each video got it too, and is keeping what it has
+        deadline = time.time() + STOP_WAIT
+        for _, p in running.values():
+            try:
+                p.wait(timeout=max(0.1, deadline - time.time()))
+            except subprocess.TimeoutExpired:
+                p.kill()
+        time.sleep(0.2)                          # their last lines: what each one kept
+        while not lines.empty():
+            k, line = lines.get_nowait()
+            if line and line.strip() and not line.startswith(prompts.PREFIX):
+                say(f"[{k}] {line}")
+        raise
+    except BaseException:                        # this run can't go on: don't leave videos running unwatched
+        for _, p in running.values():
+            p.kill()
+        raise
+    if opts.queued and (plan_stop or halted):
+        prompts.event("plan-stop", reason=plan_stop or halted)
+    return results
 
 
 def check_route(opts):
@@ -1177,7 +1316,7 @@ def left_beside(videos):
 
 # ---------------------------------------------------------------- --resync: the video was swapped for another copy
 def other_working_folder(video):
-    """This video's working folder under another file type (context-notes/<stem>.mp4/ for <stem>.mkv): what a swap
+    """This video's working folder under another file type (context-notes-files/<stem>.mp4/ for <stem>.mkv): what a swap
     that changed the type leaves behind, since the folder is named after the whole file name. The folder if there
     is exactly one, else None."""
     base = workfiles.folder(video).parent
@@ -1281,13 +1420,15 @@ def resync(video, st, opts):
     if not st["have"]:
         other = other_working_folder(video)
         if other is None:
-            raise Stop(f"No notes for {video.name} to resync (none in {workfiles.FOLDER}/{video.name}/).")
-        if ask(f"No notes under {workfiles.FOLDER}/{video.name}/, but {other.name}/ there has some (the file type "
+            raise Stop(f"No notes for {video.name} to resync (none in {workfiles.base(video.parent).name}/"
+                       f"{video.name}/).")
+        base = workfiles.base(video.parent).name
+        if ask(f"No notes under {base}/{video.name}/, but {other.name}/ there has some (the file type "
                f"changed?). Rename that folder to {video.name}/ so this video finds its notes?",
                {"y": "yes", "n": "no"}, "y", opts.yes, id="resync.folder") == "n":
             raise Stop("Left as it is.")
         other.rename(workfiles.folder(video))
-        say(f"Renamed {workfiles.FOLDER}/{other.name}/ to {workfiles.FOLDER}/{video.name}/.")
+        say(f"Renamed {base}/{other.name}/ to {base}/{video.name}/.")
         st = inspect(video, opts)
         if not st["have"]:
             raise Stop(f"Still no notes for {video.name}.")
@@ -1424,6 +1565,12 @@ def main(argv=None):
                     help="with several videos: start each one that needs Claude at least this many minutes after the "
                          "last one started, to spread a series over the plan's sessions (default: from Settings, 0 "
                          "unless changed: no wait)")
+    ap.add_argument("--at-once", type=cli_common.at_once_arg, metavar="N",
+                    help=f"with several videos, in a run that asks nothing (--yes, or the app's queue): work on N of "
+                         f"them at the same time, up to {settings.AT_ONCE_MAX} (default: from Settings, 1 unless "
+                         f"changed: one after another). It uses your plan or credits N times as fast, and the stops "
+                         f"at a limit are less exact")
+    ap.add_argument("--only", metavar="VIDEO", help=argparse.SUPPRESS)     # one video of an --at-once run (start_video)
     ap.add_argument("--frames", choices=("keyframes", "dense"), default="keyframes", help="for the refine step")
     cli_common.add_claude_args(ap, model_default="from Settings, Opus unless changed",
                                effort_default="from Settings, high unless changed")
@@ -1470,6 +1617,7 @@ def main(argv=None):
     cli_common.add_look_args(look)
     ap.set_defaults(**settings.cli_defaults())      # the flags left out take this install's defaults
     opts = ap.parse_args(argv)
+    child_args = list(sys.argv[1:] if argv is None else argv)      # for each video's own run (--at-once)
     cli_common.check_look_args(ap, opts)
     if not prompts.machine() and pythonpin.newer_than_pin():
         print(f"Note: {pythonpin.newer_than_pin()}\n", flush=True)
@@ -1499,6 +1647,10 @@ def main(argv=None):
         sys.exit(f"No video files in {path}" + ("" if opts.recursive else " (subfolders: add --recursive)"))
     if opts.title and len(videos) > 1:
         sys.exit("--title is for a single video. For a folder, use --show and the file names do the rest.")
+    if opts.only:                             # one video of an --at-once run: the run that started it listed them all
+        videos = [v for v in videos if str(v) == opts.only]
+        if not videos:
+            sys.exit(f"Can't find {opts.only}")
 
     if opts.preview_rebuild:                  # what a rebuild would change, for the page to show first: nothing is written
         for v in videos:
@@ -1506,23 +1658,37 @@ def main(argv=None):
             if st["rebuild"]:
                 prompts.event("rebuild-diff", **rebuild_diff(st, opts))
         return 0
-    say(f"{len(videos)} video(s)" + (f", first {timecode.fmt_limit(opts.limit)} of each" if opts.limit else "") + ":")
-    old = left_beside(videos)
-    for v in videos:
+    listed = [] if opts.only and not opts.status else videos
+    if listed:
+        say(f"{len(videos)} video(s)" + (f", first {timecode.fmt_limit(opts.limit)} of each" if opts.limit else "") + ":")
+    old = left_beside(listed)
+    renamed = {d for d in {v.parent for v in listed} if workfiles.old_base(d)}     # its folder has the old name
+    for v in listed:
         st = inspect(v, opts)
         say(status_line(st))
-        prompts.event("status", **status_fields(st, len(old.get(v, []))))
+        prompts.event("status", **status_fields(st, len(old.get(v, [])) + (v.parent in renamed)))
+    tidy_cmd = (f"  python3 {shlex.quote(str(HERE / 'tidy.py'))} {shlex.quote(str(path))}"
+                + (" --recursive" if opts.recursive and path.is_dir() else ""))
     if old:
         say(f"\n{len(old)} of these video(s) still have working files beside them, from an earlier version. They "
-            f"work where they are; to move them into the {workfiles.FOLDER} folder:\n"
-            f"  python3 {shlex.quote(str(HERE / 'tidy.py'))} {shlex.quote(str(path))}"
-            + (" --recursive" if opts.recursive and path.is_dir() else ""))
+            f"work where they are; to move them into the {workfiles.FOLDER} folder:\n{tidy_cmd}")
+    if renamed:
+        say(f"\n{len(renamed)} folder(s) here keep their working files in a folder called {workfiles.OLD_FOLDER}, "
+            f"its name before version 0.2.0. It works as it is; to rename it to {workfiles.FOLDER}:\n{tidy_cmd}")
     if opts.status:
         return 0
     if not opts.resync and not all(st["done"] or st["rebuild"]                       # a rebuild or --resync needs no key
                                    for st in (inspect(v, opts) for v in videos)):
         check_route(opts)                                  # stop now, not after minutes of local work
 
+    together = at_once(opts, videos)
+    if together > 1:
+        try:
+            results = run_together(videos, opts, child_args, together)
+        except KeyboardInterrupt:
+            say("\nStopped. Rerun the same command to pick up where this left off.")
+            return 130
+        return summary(videos, results)
     say(f'\n$ CN={shlex.quote(str(HERE))}')
     results = {}
     last_start = None
@@ -1569,6 +1735,11 @@ def main(argv=None):
     finally:
         if opts.queued:
             Path(os.environ.pop(sending.PLAN_STOP_ENV)).unlink(missing_ok=True)
+    return summary(videos, results)
+
+
+def summary(videos, results):
+    """The last lines of a run over several videos, and its exit code: 0 when every video is done."""
     if len(videos) > 1:
         say("\nSummary:")
         for v in videos:

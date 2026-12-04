@@ -10,9 +10,9 @@ Beside the video stays only what players use:
     Parasite.behind-the-scenes.notes.ass   the Behind the Scenes notes, if made (context_notes.py --behind-the-scenes)
     Parasite.en.srt                  subtitles: yours, or ones find_subs.py found or downloaded
 
-Everything else goes in a folder of its own, inside one "context-notes" folder beside the videos:
+Everything else goes in a folder of its own, inside one "context-notes-files" folder beside the videos:
 
-    context-notes/Parasite.mkv/
+    context-notes-files/Parasite.mkv/
         notes-Parasite.json          the notes, with their backups (.bak), refine report and pick-up files
         behind-the-scenes-Parasite.json  the Behind the Scenes notes (the same kinds of files beside them), and
         facts-Parasite.json          the fact sheet they're written from (research.py)
@@ -20,19 +20,25 @@ Everything else goes in a folder of its own, inside one "context-notes" folder b
                                      recognition (.transcribed); numbered transcripts; the chat upload file
         analysis/                    the sync report, contact sheets, soundtrack and speech-recognition caches
 
-The context-notes folder also gets the files Plex (.plexignore), Jellyfin and Emby 4.8 (.ignore) and Emby 4.9+
+The context-notes-files folder also gets the files Plex (.plexignore), Jellyfin and Emby 4.8 (.ignore) and Emby 4.9+
 (.embyignore) read to skip a folder when they scan a library: there are no videos in it, only thousands of frames.
 
 Earlier versions left these files beside the video, with the analysis in "<video name> analysis/". A film that
 has them carries on that way, exactly as before, until tidy.py moves them all into its folder (place()); the
 scripts look in both places either way.
+
+Before 0.2.0 the folder was called "context-notes" (OLD_FOLDER). A folder of videos that still has one carries on
+with it (base()), so its films keep their notes, until tidy.py renames it. This file and tidy.py are the only
+places that know the old name.
 """
 import os
 import re
 import unicodedata
 from pathlib import Path
 
-FOLDER = "context-notes"
+FOLDER = "context-notes-files"
+OLD_FOLDER = "context-notes"             # its name before 0.2.0: still used where it's found, until tidy.py renames it
+FOLDERS = (FOLDER, OLD_FOLDER)           # a folder of either name beside videos holds working files, never films
 ANALYSIS = "analysis"
 VIDEO_EXTS = {".mp4", ".m4v", ".mov", ".mkv", ".webm", ".avi", ".ts", ".m2ts", ".mpg", ".mpeg", ".wmv", ".flv"}
 # film.en.aligned.srt and film.embedded.en.srt are made from film.en.srt and the video, so share its notes
@@ -52,13 +58,51 @@ IGNORE_FILES = {                  # what media servers read to skip a folder (th
 }
 
 
+def is_ours(directory):
+    """Is this folder, called by the old name, one this program made? It holds a folder named after a video, or an
+    ignore file we wrote. A copy of the program itself is also called context-notes: never that."""
+    directory = Path(directory)
+    try:
+        names = os.listdir(directory)
+    except OSError:
+        return False
+    if "context_notes.py" in names:
+        return False
+    if any(Path(n).suffix.lower() in VIDEO_EXTS and (directory / n).is_dir() for n in names):
+        return True
+    for n in (".plexignore", ".embyignore"):
+        if n in names:
+            try:
+                if "Made by Context Notes" in (directory / n).read_text(encoding="utf-8", errors="replace"):
+                    return True
+            except OSError:
+                pass
+    return False
+
+
+def old_base(directory):
+    """The working-files folder under its old name ("context-notes") in a folder of videos, if there is one of ours:
+    what tidy.py renames. None otherwise."""
+    old = Path(directory) / OLD_FOLDER
+    return old if old.is_dir() and is_ours(old) else None
+
+
+def base(directory):
+    """The working-files folder for the videos in `directory`: context-notes-files/, or the folder under its old
+    name where only that one is there (until tidy.py renames it). Not made here."""
+    new = Path(directory) / FOLDER
+    if new.is_dir():
+        return new
+    return old_base(directory) or new
+
+
 def make_dirs(path):
-    """mkdir -p for a working folder. The first time a context-notes folder is made, it gets IGNORE_FILES (never
+    """mkdir -p for a working folder. The first time a context-notes-files folder is made, it gets IGNORE_FILES (never
     replacing one that's there)."""
     path = Path(path)
     path.mkdir(parents=True, exist_ok=True)
     for p in (path, *list(path.parents)[:3]):
-        if p.parent.name == FOLDER and p.suffix.lower() in VIDEO_EXTS:       # context-notes/<video file name>
+        if p.parent.name in FOLDERS and p.suffix.lower() in VIDEO_EXTS:      # context-notes-files/<video file name>
             for name, text in IGNORE_FILES.items():
                 try:
                     with open(p.parent / name, "x", encoding="utf-8") as f:
@@ -70,15 +114,15 @@ def make_dirs(path):
 
 
 def folder(video):
-    """context-notes/<video file name>/ beside the video. Not made here: whatever writes the first file makes it
-    (with make_dirs)."""
+    """context-notes-files/<video file name>/ beside the video (see base() for a folder still under its old name).
+    Not made here: whatever writes the first file makes it (with make_dirs)."""
     video = Path(video)
-    return video.parent / FOLDER / video.name
+    return base(video.parent) / video.name
 
 
 def started_before(video):
     """Did an earlier version start this film? Its working files are beside it (see is_working) and it has no
-    context-notes folder of its own yet. Such a film carries on as before until tidy.py moves them."""
+    working folder of its own yet. Such a film carries on as before until tidy.py moves them."""
     video = Path(video)
     if folder(video).is_dir():
         return False
@@ -99,7 +143,7 @@ def started_before(video):
 
 
 def place(video):
-    """Where a video's new working files go: its context-notes folder, or beside it for a film an earlier version
+    """Where a video's new working files go: its working folder, or beside it for a film an earlier version
     started (until tidy.py moves its files in)."""
     video = Path(video)
     return video.parent if started_before(video) else folder(video)
@@ -126,7 +170,7 @@ def old_analysis(video):
 
 
 def analysis(video):
-    """The video's analysis folder: context-notes/<video>/analysis/, or "<video name> analysis/" beside it for a
+    """The video's analysis folder: context-notes-files/<video>/analysis/, or "<video name> analysis/" beside it for a
     film an earlier version started (so its frames, soundtrack and transcripts are reused, not made again)."""
     new, old = folder(video) / ANALYSIS, old_analysis(video)
     if new.is_dir():
@@ -135,13 +179,13 @@ def analysis(video):
 
 
 def in_folder(path):
-    """Is this file in a video's working folder (context-notes/<video file name>/)?"""
+    """Is this file in a video's working folder (context-notes-files/<video file name>/)?"""
     p = Path(path)
-    return p.parent.parent.name == FOLDER and p.parent.suffix.lower() in VIDEO_EXTS
+    return p.parent.parent.name in FOLDERS and p.parent.suffix.lower() in VIDEO_EXTS
 
 
 def video_for(path):
-    """The video a working or subtitle file belongs to: for context-notes/<video>/<file>, that video; for a file
+    """The video a working or subtitle file belongs to: for context-notes-files/<video>/<file>, that video; for a file
     beside videos, the one its name starts with (name without the extension, then a dot), the longest if several
     do. None if there is no such video."""
     p = Path(path)
@@ -316,7 +360,7 @@ def old_files(directory, videos=None):
     plan, skipped, taken = {}, [], set()
     for p in entries:
         name = nfc(p.name)
-        if name.startswith(".") or name == FOLDER or p.suffix.lower() in VIDEO_EXTS:
+        if name.startswith(".") or name in FOLDERS or p.suffix.lower() in VIDEO_EXTS:
             continue
         owners = _owner(name, videos)
         if not owners:

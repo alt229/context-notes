@@ -83,10 +83,10 @@ def test_adds_a_notes_track_and_keeps_the_original(tmp_path, clip):
     assert embed.tag(track, "language") == "eng" and track["disposition"]["default"] == 0     # there to choose
     assert embed.tag(track, embed.HASH_TAG) == embed.sha1(video.with_suffix(".notes.ass"))
     kept = embed.backup_path(video)
-    assert kept == tmp_path / "context-notes" / "Film.mkv" / "Film.original.mkv" and digest(kept) == before
-    assert (tmp_path / "context-notes" / ".plexignore").exists()                # media servers skip the folder
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["Film.mkv", "Film.notes.ass", "context-notes"]
-    assert not list((tmp_path / "context-notes" / "Film.mkv").glob("*.embedding.mkv"))
+    assert kept == tmp_path / "context-notes-files" / "Film.mkv" / "Film.original.mkv" and digest(kept) == before
+    assert (tmp_path / "context-notes-files" / ".plexignore").exists()                # media servers skip the folder
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["Film.mkv", "Film.notes.ass", "context-notes-files"]
+    assert not list((tmp_path / "context-notes-files" / "Film.mkv").glob("*.embedding.mkv"))
 
 
 @needs_ffmpeg
@@ -117,7 +117,7 @@ def test_changed_notes_replace_the_track_and_the_first_original_stays(tmp_path, 
     assert r.returncode == 0 and "replace the notes inside" in r.stdout, r.stdout + r.stderr
     assert embed.tag(notes_track(video), embed.HASH_TAG) == embed.sha1(ass)          # one track, from the new notes
     assert digest(embed.backup_path(video)) == before                                # still the true original
-    assert sorted(p.name for p in (tmp_path / "context-notes" / "Film.mkv").iterdir()) == ["Film.original.mkv"]
+    assert sorted(p.name for p in (tmp_path / "context-notes-files" / "Film.mkv").iterdir()) == ["Film.original.mkv"]
 
 
 @needs_ffmpeg
@@ -167,7 +167,7 @@ def test_a_folder_lists_what_it_would_do_and_dry_run_changes_nothing(tmp_path, c
     assert "C.mkv" not in r.stdout and "would get their notes inside" in r.stdout          # subfolders: --recursive
     r = run_cli("embed.py", tmp_path, "--recursive", "--dry-run", cwd=tmp_path)
     assert "C.mkv" in r.stdout.replace(os.sep, "/") or "Season 2" in r.stdout
-    assert {p: digest(p) for p in (a, m, c)} == before and not (tmp_path / "context-notes").exists()
+    assert {p: digest(p) for p in (a, m, c)} == before and not (tmp_path / "context-notes-files").exists()
 
 
 @needs_ffmpeg
@@ -178,7 +178,7 @@ def test_a_new_file_that_fails_its_check_leaves_the_film_alone(tmp_path, clip, m
     assert embed.main([str(video), "--yes"]) == 1
     assert "was left as it was" in capsys.readouterr().out
     assert digest(video) == before and not embed.backup_path(video).exists()
-    assert not list((tmp_path / "context-notes" / "Film.mkv").glob("*.embedding.mkv"))
+    assert not list((tmp_path / "context-notes-files" / "Film.mkv").glob("*.embedding.mkv"))
 
 
 @needs_ffmpeg
@@ -289,20 +289,20 @@ def test_convert_makes_an_mkv_and_keeps_the_mp4_in_originals(tmp_path, clip):
     assert r.returncode == 0, r.stdout + r.stderr
     mkv = tmp_path / "Film.mkv"
     assert mkv.exists() and not video.exists()
-    assert digest(tmp_path / "context-notes" / "originals" / "Film.mp4") == before
+    assert digest(tmp_path / "context-notes-files" / "originals" / "Film.mp4") == before
     track = notes_track(mkv)
     assert track["codec_name"] == "ass" and embed.tag(track, "title") == "Context Notes"
     subs = [s["codec_name"] for s in embed.probe(mkv)["streams"] if s["codec_type"] == "subtitle"]
     assert subs == ["subrip", "ass"]              # the film's own subtitles became SRT; the notes track is last
     assert embed.film_state(mkv)["action"] == "current"
-    assert (tmp_path / "context-notes" / ".plexignore").exists()
+    assert (tmp_path / "context-notes-files" / ".plexignore").exists()
 
 
 @needs_ffmpeg
 def test_delete_backups_also_removes_the_kept_mp4(tmp_path, clip):
     video = subbed_mp4(tmp_path, clip)
     assert run_cli("embed.py", video, "--convert", "--yes", cwd=tmp_path).returncode == 0
-    kept = tmp_path / "context-notes" / "originals" / "Film.mp4"
+    kept = tmp_path / "context-notes-files" / "originals" / "Film.mp4"
     assert kept.exists()
     assert run_cli("embed.py", tmp_path / "Film.mkv", "--delete-backups", "--yes", cwd=tmp_path).returncode == 0
     assert not kept.exists()
@@ -346,7 +346,7 @@ def test_a_different_copy_under_the_same_name_is_kept_too(tmp_path, clip):
     assert second != first and embed.inspect(video)["action"] == "add"
     r = run_cli("embed.py", video, "--yes", cwd=tmp_path)
     assert r.returncode == 0, r.stdout + r.stderr
-    wdir = tmp_path / "context-notes" / "Film.mkv"
+    wdir = tmp_path / "context-notes-files" / "Film.mkv"
     assert sorted(p.name for p in wdir.iterdir()) == ["Film.original.mkv", "Film.original2.mkv"]
     assert digest(wdir / "Film.original.mkv") == first and digest(wdir / "Film.original2.mkv") == second
     assert "Film.original2.mkv" in r.stdout                          # the message names the copy this run kept
@@ -389,7 +389,7 @@ def test_a_film_that_cannot_be_put_back_keeps_both_files_and_says_where(tmp_path
     break_the_swap(monkeypatch, KeyboardInterrupt(), OSError(5, "Input/output error"))
     assert embed.main([str(video), "--yes"]) == 130
     out = capsys.readouterr().out
-    kept, new = embed.backup_path(video), tmp_path / "context-notes" / "Film.mkv" / "Film.embedding.mkv"
+    kept, new = embed.backup_path(video), tmp_path / "context-notes-files" / "Film.mkv" / "Film.embedding.mkv"
     assert not video.exists() and digest(kept) == before and new.exists()          # nothing was deleted
     assert str(kept) in out and str(video) in out and "exactly as it was" not in out
     monkeypatch.undo()
@@ -417,7 +417,7 @@ def test_delete_backups_finds_a_kept_mp4_whatever_the_case_of_its_ending(tmp_pat
     upper = tmp_path / "Film.MP4"
     os.rename(video, upper)
     assert run_cli("embed.py", upper, "--convert", "--yes", cwd=tmp_path).returncode == 0
-    kept = tmp_path / "context-notes" / "originals"
+    kept = tmp_path / "context-notes-files" / "originals"
     assert [p.name for p in kept.iterdir()] == ["Film.MP4"]
     assert [p.name for p in embed.kept_originals(tmp_path / "Film.mkv")] == ["Film.MP4"]
     r = run_cli("embed.py", tmp_path / "Film.mkv", "--delete-backups", "--yes", cwd=tmp_path)

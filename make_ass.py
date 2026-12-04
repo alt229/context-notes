@@ -45,7 +45,7 @@ notes.json:
         {"at": "00:01:23,500", ...}       # or by an explicit timestamp
       ]
     }
-Without a notes file named, it's the video's (context-notes/<video file name>/notes-<video name>.json, see
+Without a notes file named, it's the video's (context-notes-files/<video file name>/notes-<video name>.json, see
 workfiles.py; an older one beside the video, or in the current folder, is used where it is).
 
 Visual notes: {"at_video": "00:14:33,000", "kind": "visual", ...} are timed to the

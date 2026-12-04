@@ -248,7 +248,7 @@ function finished(r) {
       : "Cancelled. Notes already written are kept. Press Write the notes to pick up where it left off.");
   } else if (r.returncode === 0) {
     step("done");
-    note("left", "Done", embedding ? "The notes are inside. Each original is kept in its film's context-notes folder until you delete it."
+    note("left", "Done", embedding ? "The notes are inside. Each original is kept in its film's context-notes-files folder until you delete it."
       : "Finished. Open a video in VLC from the list.");
   } else {
     note("left", "Stopped", `It stopped before the end: ${last || "see Details below."}`);

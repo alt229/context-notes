@@ -4,13 +4,13 @@
 The chat sees exactly what the API step would: the same instructions, the same numbered lines, the same parts.
 
   1. python3 chat_notes.py prepare film.mkv film.srt [--film-language de --original-subs film.de.srt] [--title "..."]
-        -> context-notes/film.mkv/film.chat-upload.txt
+        -> context-notes-files/film.mkv/film.chat-upload.txt
                                   upload this file to a chat in the Project and say "go all"; if a reply ends with
                                   "CONTINUE FROM PART k", say "go all" again
   2. paste every reply, one after another, into one text file, e.g. film.chat-replies.txt
      (to improve a thin part, say "redo k" in the chat and paste that reply at the end: the last PART k wins)
   3. python3 chat_notes.py collect film.mkv film.srt film.chat-replies.txt [same --film-language/--original-subs]
-        -> the video's notes file, context-notes/film.mkv/notes-film.json (checked: every quote is looked up in
+        -> the video's notes file, context-notes-files/film.mkv/notes-film.json (checked: every quote is looked up in
            the subtitles). An older one beside the video is replaced where it is (with --force).
   4. either build the subtitles with no API use at all:
         python3 make_ass.py film.srt --video film.mkv
@@ -25,7 +25,7 @@ The frames step the same way: /refine runs the frame-reviewer agent once per str
   show-frames film.mkv film.srt --part 0 [--frames dense --limit 30:00 ...]
         analyses the video (cached), keeps the notes as they are now (a backup beside them, which every later step
         starts from), and says how many parts there are and which already have replies. Its options are kept for
-        the later steps, in context-notes/film.mkv/frame-replies/start.json.
+        the later steps, in context-notes-files/film.mkv/frame-replies/start.json.
   show-frames film.mkv film.srt --part K
         prints part K for the agent: the instructions, the contact sheets to open, and the stretch, as the API's
         frames step would send it, with the replies for parts 1 to K-1 already applied. The agent writes

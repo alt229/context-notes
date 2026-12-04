@@ -128,8 +128,11 @@ def test_call_api_sends_the_documented_request(api):
     assert reply["content"][0]["text"] == "hello"
     call = api.calls[0]
     assert call["headers"]["x-api-key"] == "sk-ant-k" and call["headers"]["anthropic-version"] == "2023-06-01"
-    assert call["body"] == {"model": "model-x", "max_tokens": 123, "system": "SYSTEM",
+    assert call["body"] == {"model": "model-x", "max_tokens": 123,
+                            "system": [{"type": "text", "text": "SYSTEM", "cache_control": {"type": "ephemeral"}}],
                             "messages": [{"role": "user", "content": "USER"}]}
+    gn.call_api("sk-ant-k", "model-x", "", "USER", api.url, max_tokens=123)
+    assert api.calls[1]["body"]["system"] == ""
 
 
 def test_call_api_retries_when_busy_and_gives_clear_errors(api, monkeypatch):

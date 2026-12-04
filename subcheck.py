@@ -199,7 +199,7 @@ def videos_under(path, recursive):
     walk = os.walk(path) if recursive else [(str(path), [], os.listdir(path))]
     out = []
     for root, dirs, files in walk:
-        dirs[:] = sorted(d for d in dirs if not d.startswith(".") and d != workfiles.FOLDER)
+        dirs[:] = sorted(d for d in dirs if not d.startswith(".") and d not in workfiles.FOLDERS)
         out += [Path(root) / f for f in sorted(files)
                 if Path(f).suffix.lower() in workfiles.VIDEO_EXTS and not f.startswith(".")]
     return out

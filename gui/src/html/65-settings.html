@@ -57,6 +57,18 @@
           placeholder="0" aria-label="Minutes between the starts of videos"><span>minutes at most</span></div>
         <small>Spreads a series over the plan's sessions. 0: one after another.</small>
       </div>
+      <label class="check local-only"><input type="checkbox" id="d_at_once"><span>Work on several videos at once<small>Only
+        in the queue, and in Terminal runs with --yes: runs that ask nothing. A run you start with Write the notes
+        still goes one video at a time.</small></span></label>
+      <div class="field local-only">
+        <span>How many</span>
+        <div class="inline"><input id="d_at_once_videos" type="text" inputmode="numeric" placeholder="3"
+          aria-label="How many videos to work on at once, from 2 to 10"><span>videos at once (2 to 10)</span></div>
+        <small><strong>This uses up your Claude plan (or API credits) that many times as fast.</strong> The stops are
+          less exact too: when a limit is reached (90% of a 5-hour session, the weekly stop), the requests already
+          sent for the other videos still finish, so a run can go past it. Each video also does its own work on this
+          computer (speech recognition, frames) at the same time, which a slower computer will feel.</small>
+      </div>
       <div class="row">
         <button type="button" class="btn primary local-only" id="c_save">Save</button>
         <button type="button" class="btn" id="claudeCheckBtn">Check Claude Code again</button>

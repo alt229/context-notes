@@ -107,7 +107,7 @@ def test_dollars_are_read_the_way_people_write_them():
 
 
 def test_a_film_goes_by_its_notes_file_name():
-    assert usage.film_name("/m/context-notes/Amelie.mkv/notes-Amelie.mkv.json") == "Amelie.mkv"
+    assert usage.film_name("/m/context-notes-files/Amelie.mkv/notes-Amelie.mkv.json") == "Amelie.mkv"
     assert usage.film_name("n.json") == "n"
 
 

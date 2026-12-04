@@ -59,11 +59,11 @@ def quick(monkeypatch):
 
 def film(folder, name, plex_copy=True, ids=None):
     """A video (big enough for a fingerprint) with notes built from the example scene: the notes file in its
-    context-notes folder, its .notes.ass beside it and, by default, the Plex copy."""
+    context-notes-files folder, its .notes.ass beside it and, by default, the Plex copy."""
     folder.mkdir(parents=True, exist_ok=True)
     video = folder / name
     video.write_bytes(os.urandom(65536 * 3))
-    work = folder / "context-notes" / name
+    work = folder / "context-notes-files" / name
     work.mkdir(parents=True)
     spec = json.loads((EXAMPLE / "notes-the-help-desk.json").read_text(encoding="utf-8"))
     if ids:
@@ -173,7 +173,7 @@ def test_a_film_found_by_its_fingerprint_gets_its_ids_everywhere(tmp_path, capsy
     assert ass.read_bytes() == plex.read_bytes()
     assert embed.sha1(ass) == hash_before                 # a film with these notes inside it stays current
     assert ass.stat().st_mtime >= notes.stat().st_mtime   # so no rebuild is due
-    kept = sorted(p.name for p in (tmp_path / "Movies" / "context-notes" / video.name).glob("*.bak"))
+    kept = sorted(p.name for p in (tmp_path / "Movies" / "context-notes-files" / video.name).glob("*.bak"))
     assert kept == sorted([f"{notes.name}.bak", f"{ass.name}.bak", f"{plex.name}.bak"])
     assert "moviehash" in api.calls[0] and "languages" not in api.calls[0]
 
@@ -200,7 +200,7 @@ def test_dry_run_changes_nothing(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "Life of Brian (1979): imdb tt0079470, tmdb movie/583" in out and "Nothing was changed" in out
     assert all(p.read_bytes() == b for p, b in before.items())
-    assert not list((tmp_path / "context-notes").rglob("*.bak"))
+    assert not list((tmp_path / "context-notes-files").rglob("*.bak"))
 
 
 def test_an_nfo_is_enough_offline(tmp_path):

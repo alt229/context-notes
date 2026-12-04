@@ -106,8 +106,8 @@ function readyScreen() {
   hideNote("right");
   const old = videos.filter((v) => v.tidy > 0).length;
   if (old) note("right", "Tidy up", (one ? "This film still has its" : old === 1 ? "1 film here still has its" : `${old} films here still have their`)
-    + " working files beside the video, where an earlier version left them. They work there; Tidy moves them into a "
-    + "context-notes folder.", [el("button", { type: "button", class: "primary", onclick: openTidy }, "Tidy…")]);
+    + " working files where an earlier version left them: beside the video, or in a folder still called "
+    + "context-notes. They work there; Tidy moves them into a context-notes-files folder.", [el("button", { type: "button", class: "primary", onclick: openTidy }, "Tidy…")]);
   const toEmbed = videos.filter((v) => v.inside && (v.inside.action === "add" || v.inside.action === "update")).length;
   if (!old && toEmbed) note("right", "Embed", (one ? "This film's" : `${plural(toEmbed, "film")}'s`) + " notes can go inside the .mkv "
     + "as a subtitle track, so the notes travel with the film. It's free and nothing is re-encoded.",

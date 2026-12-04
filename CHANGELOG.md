@@ -6,6 +6,15 @@ All notable changes to this project are recorded here. The format follows
 
 ## [0.2.0] - Unreleased
 
+### Added
+- **Several videos at once** (2026-12-01), for runs that ask nothing: the app's queue, and `context_notes.py` on a
+  folder with `--yes`. Settings, Claude: "Work on several videos at once" (off; 3 when turned on, 10 at most), or
+  `--at-once N`. Each video is a run of its own, so the parts of one video still go in order and each video picks up
+  as before; every line says whose it is (`[2] ...`). It uses the plan or API credits that many times as fast, and
+  the stops at a limit are less exact (requests already sent still finish), which the setting and the run both say.
+  Once the plan can't go on, no more videos are started. Only a browser on the app's own computer can change the
+  setting. Tested with the stand-in Claude Code on synthetic clips, not yet on a real run.
+
 ### Security
 - **The app from another device** (2026-11-30, found in a review before the first public announcement). With
   `--hosted` or `--public`, a device holding the page's key could save "Where Claude Code is" in Settings, and the app
@@ -56,6 +65,12 @@ All notable changes to this project are recorded here. The format follows
   once with "Not possible to fast-forward": run `update-context-notes.bat`, or in the folder
   `git fetch origin && git reset --hard origin/master`.
 - `LICENSE`: the copyright holder is Great Scott Consulting Services.
+- **The working-files folder is now `context-notes-files`** (was `context-notes`, 2026-12-01). The old name read as
+  if the notes were in it, and it also holds kept originals and removed clutter. A library made with an earlier
+  version keeps working as it is: every script still uses a folder under the old name where it finds one. Tidy
+  (`tidy.py`, and Tidy in the app) lists those folders and asks once whether to rename them (`tidy.rename`); `--status`
+  and the app point them out. A folder called `context-notes` that Context Notes didn't make is never touched. New
+  for a GUI: the `tidy-rename` event and `renamed` in `tidy-done`.
 
 ### Added
 - **The app says which version it is** (2026-11-29: so a friend can say which one they're on): beside the name,

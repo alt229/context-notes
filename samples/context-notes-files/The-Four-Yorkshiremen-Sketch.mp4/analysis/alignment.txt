@@ -1,0 +1,16 @@
+Alignment check, 10 s before each note: 11 of 11 dialogue notes could be checked (the rest have under 2 recognisable lines before them).
+  Typical: lines 0.00 s after the speech (within 0.7 s counts as in step).
+  No stretch of the film is out of step.
+
+note   time      lines  offset  smoothed   (offset: + = lines early)
+#2     0:00:09    2   +0.00   +0.00       This is the original 1967 version, from At Last th
+#3     0:00:13    3   +0.00   +0.00       Dinner jackets and a fancy French-sounding wine: t
+#4     0:00:49    4   +0.00   +0.00       The quick correction from 'although' to 'because' 
+#5     0:01:14    4   +0.00   +0.00       'You were lucky' is the refrain. Each man tops the
+#6     0:01:16    6   +0.00   +0.00       Dropping 'the' ('in corridor', 'on rubbish tip', '
+#7     0:01:39    5   +0.00   +0.00       'It were' for 'it was' is northern English, and he
+#8     0:02:11    3   +0.00   +0.00       The mill is a textile mill. Yorkshire's towns were
+#9     0:02:22    2   +0.00   +0.00       The one-word put-down, treating a childhood of bea
+#10    0:02:50    3   +0.00   +0.00       Before Britain went decimal in 1971 there were 240
+#11    0:03:20    2   +0.00   +0.00       The stories have become impossible: getting up bef
+#12    0:03:24    2   +0.00   +0.00       It ends on a stock grumble of the older generation

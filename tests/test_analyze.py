@@ -254,7 +254,7 @@ def test_frames_from_a_video_with_a_percent_sign_in_its_name(tmp_path, monkeypat
     as part of that pattern: "does not contain an image sequence pattern"."""
     pytest.importorskip("PIL")
     video = _clip(tmp_path / "100% Wolf (2020)" / "100% Wolf (2020).mkv")
-    out = video.parent / "context-notes" / video.name / "analysis" / "frames"
+    out = video.parent / "context-notes-files" / video.name / "analysis" / "frames"
     frames = analyze.run_ffmpeg_frames(video, out, dense=False)
     assert len(frames) == 4 and all(f.parent == out and f.exists() for _, f in frames)
     monkeypatch.chdir(video.parent)                                  # a relative name still finds the video
@@ -272,7 +272,7 @@ def test_a_relative_name_with_a_colon_is_a_file_not_a_protocol(tmp_path):
     make_srt(tmp_path / "Alien: Covenant.srt", n=2, spacing=1.5, length=1.0, first=0.5)
     r = run_cli("analyze.py", "Alien: Covenant.srt", "--video", "Alien: Covenant.mkv", "--frames", "none", cwd=tmp_path)
     assert r.returncode == 0 and "Protocol not found" not in r.stdout + r.stderr, r.stdout + r.stderr
-    assert (tmp_path / "context-notes" / "Alien: Covenant.mkv" / "analysis" / "report.txt").exists()
+    assert (tmp_path / "context-notes-files" / "Alien: Covenant.mkv" / "analysis" / "report.txt").exists()
 
 
 FAKE_FFMPEG = """import sys

@@ -70,7 +70,7 @@ def replacing(path):
     tmp = path.with_name(f".{path.name}.part{os.getpid()}")
     check_length(tmp)                  # Windows: say so now, with what to do (not after ffmpeg has written it)
     try:
-        workfiles.make_dirs(path.parent)                  # a video's context-notes folder, the first time
+        workfiles.make_dirs(path.parent)                  # a video's context-notes-files folder, the first time
     except OSError:                                        # (writing the file then says what's wrong)
         pass
     try:

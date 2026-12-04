@@ -10,7 +10,7 @@ sloppy subtitle file puts lines - and so the notes that follow them - early or l
     python3 align_check.py film.mkv film.en.srt                     the film's notes file, as context_notes.py finds it
     python3 align_check.py film.mkv film.en.srt --original-subs film.de.srt --film-language de
     python3 align_check.py film.mkv film.srt --fix                   also write <name>.aligned.srt (in the film's
-                                                                     context-notes folder) with the stretches that
+                                                                     context-notes-files folder) with the stretches that
                                                                      are out corrected
     python3 align_check.py film.mkv film.srt --window 5              look only 5 s back from each note
 
@@ -21,7 +21,7 @@ language ones with --original-subs, and each line is measured through the origin
 (Plain speech detection - where speech starts, without the words - was tried and dropped: on Amélie, which is in
 sync, it reported eight stretches out of step. Narration and music fool it.)
 Subtitles are never timed to the frame by their makers: lines a few tenths early or late are normal and
-left alone. Results go to context-notes/<video file name>/analysis/alignment.txt (see workfiles.py).
+left alone. Results go to context-notes-files/<video file name>/analysis/alignment.txt (see workfiles.py).
 """
 import argparse
 import difflib
@@ -330,7 +330,7 @@ def main(argv=None):
     ap.add_argument("--model", help="speech model for transcribing (default: base.en, or small for other languages)")
     ap.add_argument("--limit", type=timecode.duration_arg, metavar="TIME", help="only the first part, e.g. 20:00")
     ap.add_argument("--fix", action="store_true",
-                    help="write <subtitles>.aligned.srt (in the video's context-notes folder) with the out-of-step "
+                    help="write <subtitles>.aligned.srt (in the video's context-notes-files folder) with the out-of-step "
                          "stretches moved (original untouched)")
     a = ap.parse_args(argv)
     video, srt = Path(a.video), Path(a.srt)

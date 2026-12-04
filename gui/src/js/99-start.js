@@ -45,6 +45,7 @@ $("claudeLoginCancel").addEventListener("click", cancelClaudeLogin);
 $("claudeLoginCopy").addEventListener("click", copyLoginLink);
 $("claudeLogoutBtn").addEventListener("click", claudeLogout);
 $("d_api_fallback").addEventListener("change", () => { $("d_api_fallback_usd").disabled = !$("d_api_fallback").checked; });
+$("d_at_once").addEventListener("change", () => { $("d_at_once_videos").disabled = !$("d_at_once").checked; });
 $("api_fallback").addEventListener("change", showFallback);
 $("d_reset").addEventListener("click", resetDefaults);
 $("pickFile").addEventListener("click", () => pick("file"));

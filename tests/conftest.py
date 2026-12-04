@@ -132,6 +132,14 @@ def run_cli(script, *args, cwd=None, home_dir=None, stdin=None, env_extra=None):
                           start_new_session=not WINDOWS)
 
 
+def system_text(body):
+    """The system prompt text from a Messages API request body (string or cached content-block list)."""
+    s = body.get("system")
+    if isinstance(s, list):
+        return "".join(b.get("text", "") for b in s if isinstance(b, dict))
+    return s or ""
+
+
 def message(text, stop_reason="end_turn", usage=(1000, 200)):
     return {"type": "message", "id": "msg_test", "model": "test", "stop_reason": stop_reason,
             "content": [{"type": "text", "text": text}],

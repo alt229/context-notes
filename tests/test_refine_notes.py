@@ -3,7 +3,7 @@ import re
 import subprocess
 
 import pytest
-from conftest import make_srt, message, needs_ffmpeg, place, run_cli
+from conftest import make_srt, message, needs_ffmpeg, place, run_cli, system_text
 
 import refine_notes as rn
 
@@ -215,7 +215,7 @@ def test_refine_end_to_end_synced(project, api, api_key_file, home):
     content = api.calls[0]["body"]["messages"][0]["content"]
     images = [b for b in content if b["type"] == "image"]
     assert images and all(b["source"]["media_type"] == "image/jpeg" for b in images)
-    assert '"at": "<h:mm:ss>"' in api.calls[0]["body"]["system"]
+    assert '"at": "<h:mm:ss>"' in system_text(api.calls[0]["body"])
 
 
 @needs_ffmpeg
@@ -229,7 +229,7 @@ def test_refine_only_adds_visual_notes_when_sync_cannot_be_confirmed(project, ap
     notes = json.loads((project / "notes-drift.json").read_text(encoding="utf-8"))["notes"]
     assert notes[:len(original)] == original and len(notes) > len(original)          # existing notes untouched
     assert all(n["kind"] == "visual" for n in notes[len(original):])
-    assert "NOT reliably in step" in api.calls[0]["body"]["system"]
+    assert "NOT reliably in step" in system_text(api.calls[0]["body"])
 
     r = run_cli("make_ass.py", "drift.srt", "notes-drift.json", "--refine", "--video", "drift.mp4", "--yes",
                 "--assume-synced", "--api-url", api.url, cwd=project, home_dir=home)
@@ -278,4 +278,4 @@ def test_later_stretches_are_told_what_earlier_ones_explained(project, api, api_
     assert "- [0:00:05] Prop: Prop at 0:00:05" in second and "] Prop: Prop in decimal minutes" in second  # added in part 1
     dropped_in_part_1 = re.findall(r"^#\d+ \[[^\]]*\] (.*)$", texts[0], re.M)[-1]
     assert dropped_in_part_1 not in second
-    assert "One note per thing" in api.calls[0]["body"]["system"]
+    assert "One note per thing" in system_text(api.calls[0]["body"])

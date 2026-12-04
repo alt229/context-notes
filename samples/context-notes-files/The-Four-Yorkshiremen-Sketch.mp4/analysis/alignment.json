@@ -1,0 +1,123 @@
+{
+ "video": "The-Four-Yorkshiremen-Sketch.mp4",
+ "subtitles": "The-Four-Yorkshiremen-Sketch.en.transcribed.srt",
+ "original_subtitles": null,
+ "transcript": "transcript-medium.en.jsonl",
+ "window": 10.0,
+ "tolerance": 0.7,
+ "video_offset": 0.0,
+ "stretches": [],
+ "fixed": null,
+ "notes": [
+  {
+   "k": 2,
+   "time": 9.73,
+   "text": "This is the original 1967 version, from At Last the 1948 Show on ITV, written and performed by Tim Brooke-Taylor, John Cleese, Graham Chapman and Marty Feldman. Monty Python later made it famous in their stage shows.",
+   "lines": 2,
+   "measured": 2,
+   "offset": 0.0,
+   "smoothed": 0.0,
+   "out": false
+  },
+  {
+   "k": 3,
+   "time": 13.66,
+   "text": "Dinner jackets and a fancy French-sounding wine: these are self-made Yorkshiremen who have done very well and enjoy showing it. The sketch is about rich men competing over how poor they once were.",
+   "lines": 3,
+   "measured": 3,
+   "offset": 0.0,
+   "smoothed": 0.0,
+   "out": false
+  },
+  {
+   "k": 4,
+   "time": 49.03,
+   "text": "The quick correction from 'although' to 'because' starts the game: poverty stops being a hardship and becomes something to be proud of, and soon something to compete over.",
+   "lines": 4,
+   "measured": 4,
+   "offset": 0.0,
+   "smoothed": 0.0,
+   "out": false
+  },
+  {
+   "k": 5,
+   "time": 74.3,
+   "text": "'You were lucky' is the refrain. Each man tops the last with a worse childhood, parodying older people who insist nobody today knows what real hardship was.",
+   "lines": 4,
+   "measured": 4,
+   "offset": 0.0,
+   "smoothed": 0.0,
+   "out": false
+  },
+  {
+   "k": 6,
+   "time": 76.35,
+   "text": "Dropping 'the' ('in corridor', 'on rubbish tip', 'at mill') is a hallmark of Yorkshire speech, which the actors put on thickly. A rubbish tip is a garbage dump.",
+   "lines": 6,
+   "measured": 6,
+   "offset": 0.0,
+   "smoothed": 0.0,
+   "out": false
+  },
+  {
+   "k": 7,
+   "time": 99.37,
+   "text": "'It were' for 'it was' is northern English, and he says 'house' the Yorkshire way, dropping the h: ''ouse'. A hole in the ground under some canvas counted as a house to them.",
+   "lines": 5,
+   "measured": 5,
+   "offset": 0.0,
+   "smoothed": 0.0,
+   "out": false
+  },
+  {
+   "k": 8,
+   "time": 131.85,
+   "text": "The mill is a textile mill. Yorkshire's towns were built on wool, and Victorian mill children really did work days of 12 hours or more. The sketch starts near the truth, then leaves it far behind.",
+   "lines": 3,
+   "measured": 3,
+   "offset": 0.0,
+   "smoothed": 0.0,
+   "out": false
+  },
+  {
+   "k": 9,
+   "time": 142.08,
+   "text": "The one-word put-down, treating a childhood of beatings and septic tanks as soft living, became the sketch's best-remembered line.",
+   "lines": 2,
+   "measured": 2,
+   "offset": 0.0,
+   "smoothed": 0.0,
+   "out": false
+  },
+  {
+   "k": 10,
+   "time": 170.85,
+   "text": "Before Britain went decimal in 1971 there were 240 pennies to the pound, so a penny was a tiny sum even then. Once every four years is pure escalation.",
+   "lines": 3,
+   "measured": 3,
+   "offset": 0.0,
+   "smoothed": 0.0,
+   "out": false
+  },
+  {
+   "k": 11,
+   "time": 200.15,
+   "text": "The stories have become impossible: getting up before going to bed, and being murdered every night while still coming home. The one-upmanship has left reality behind, and that is the joke.",
+   "lines": 2,
+   "measured": 2,
+   "offset": 0.0,
+   "smoothed": 0.0,
+   "out": false
+  },
+  {
+   "k": 12,
+   "time": 204.23,
+   "text": "It ends on a stock grumble of the older generation: young people today won't believe how hard we had it. After these four stories, nobody would.",
+   "lines": 2,
+   "measured": 2,
+   "offset": 0.0,
+   "smoothed": 0.0,
+   "out": false
+  }
+ ]
+}

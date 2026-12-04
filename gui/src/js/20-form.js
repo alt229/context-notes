@@ -75,6 +75,9 @@ function renderDefaults() {
   $("d_week_stop_at").value = String(s.week_stop_at);
   $("d_wait_for_reset").checked = s.wait_for_reset;
   $("d_pace_minutes").value = String(s.pace_minutes);
+  $("d_at_once").checked = s.at_once;
+  $("d_at_once_videos").value = String(s.at_once_videos);
+  $("d_at_once_videos").disabled = !s.at_once;
   msg("c_msg", "");
   $("d_claude_path").value = s.claude_path || "";
   $("d_quality").value = s.quality;
@@ -131,9 +134,12 @@ async function saveClaude() {
   if (!(week >= 1 && week <= 100)) return msg("c_msg", "Stop at: a percentage of the weekly limit from 1 to 100, like 90.", false);
   const pace = Number($("d_pace_minutes").value.trim() || "0");
   if (!(pace >= 0 && pace <= 1440)) return msg("c_msg", "Start one every: minutes from 0 to 1440, like 60.", false);
+  const many = Number($("d_at_once_videos").value.trim() || "3");
+  if (!(Number.isInteger(many) && many >= 2 && many <= 10)) return msg("c_msg", "How many: a whole number of videos from 2 to 10, like 3.", false);
   const body = { route: document.querySelector("input[name=d_route]:checked").value,
                  api_fallback: $("d_api_fallback").checked, api_fallback_usd: usd,
                  week_stop_at: week, wait_for_reset: $("d_wait_for_reset").checked, pace_minutes: pace,
+                 at_once: $("d_at_once").checked, at_once_videos: many,
                  claude_path: $("d_claude_path").value.trim() };
   const r = await api("/api/settings", body);
   if (r.error) return msg("c_msg", r.error, false);

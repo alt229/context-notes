@@ -2,7 +2,7 @@
 """
 analyze.py - prepare a show or film for annotation.
 
-What it writes goes in context-notes/<video file name>/ beside the video (see workfiles.py); below, "W/" is
+What it writes goes in context-notes-files/<video file name>/ beside the video (see workfiles.py); below, "W/" is
 that folder. A subtitle file with no video of the same name beside it gets its files beside it instead.
 
 Fast by default (subtitles only, no extra installs):

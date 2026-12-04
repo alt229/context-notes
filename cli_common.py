@@ -13,7 +13,8 @@ Created 2026-10-27, modified 2026-11-04.
 - add_spoiler_arg(group): --spoilers, for the Behind the Scenes track (include, leave-out, ask).
 - claude_args(opts), look_args(opts), limit_args(opts), spoiler_args(opts): the same options, as they'd be typed,
   for the next script.
-- percent_arg, week_arg, minutes_arg: the types of --note-opacity, --week-stop-at and context_notes.py's --pace.
+- percent_arg, week_arg, minutes_arg, at_once_arg: the types of --note-opacity, --week-stop-at and
+  context_notes.py's --pace and --at-once.
 
 Options whose meaning differs between the scripts (--title, --yes, --audience, --film-language, ...) stay with each
 script, and so does the speech model's --model in analyze.py, align_check.py and find_subs.py.
@@ -70,6 +71,17 @@ def minutes_arg(text):
         value = -1.0
     if not 0 <= value <= 1440:
         raise argparse.ArgumentTypeError(f"{text!r} isn't a number of minutes from 0 to 1440, like 60")
+    return value
+
+
+def at_once_arg(text):
+    """--at-once: how many videos to work on at the same time, from 1 (one after another) to settings.AT_ONCE_MAX."""
+    try:
+        value = int(str(text).strip())
+    except ValueError:
+        value = 0
+    if not 1 <= value <= settings.AT_ONCE_MAX:
+        raise argparse.ArgumentTypeError(f"{text!r} isn't a whole number from 1 to {settings.AT_ONCE_MAX}, like 3")
     return value
 
 

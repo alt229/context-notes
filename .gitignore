@@ -62,3 +62,8 @@ facts-*.json.*
 
 # Your own test media (copyrighted; keep it out of git)
 sample-media/
+
+# ...and samples/: a few short clips with their notes, chosen by the owner, kept whole
+!samples/
+!samples/**
+samples/**/.DS_Store

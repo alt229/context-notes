@@ -19,7 +19,7 @@ The names it plans:
     Movies/Life of Brian (1979) {tmdb-583}/Life of Brian (1979) {tmdb-583}.mkv
     TV Shows/Doctor Who (2005) {tmdb-57243}/Season 05/Doctor Who (2005) - s05e03 - Victory of the Daleks.mkv
 Everything named after a video moves with it (its subtitles, .notes.ass, Behind the Scenes .ass, Plex copy, .nfo,
-kept .original copy) and so does its context-notes folder. A film loose in the library folder gets a folder of its own.
+kept .original copy) and so does its context-notes-files folder. A film loose in the library folder gets a folder of its own.
 
 How it knows what each video is: guessit reads the file and folder names (title, year, season, episode, edition,
 part); ids already in the names or an .nfo are used as they are; then TMDB (python3 tmdb.py --set-key) confirms it
@@ -28,10 +28,10 @@ TMDB finds no film or more than one, when an episode sits in a films folder (or 
 videos would get the same name, or when the new name is taken already.
 
 In what order (2026-11-04): a folder that holds one film (or one show) is renamed as a whole, so whatever else
-is in it stays with it; then each video and the files named after it get their new names; its context-notes folder
+is in it stays with it; then each video and the files named after it get their new names; its context-notes-files folder
 follows it (the files in it renamed, the notes file's subtitle names updated, its date kept so nothing needs a
 rebuild); then clutter (release notes, .url and .txt files, samples, screenshots) moves into the film's own
-context-notes/removed/ (clutter of no film: the library's context-notes/removed/); last, folders left empty go.
+context-notes-files/removed/ (clutter of no film: the library's context-notes-files/removed/); last, folders left empty go.
 
 What it sends to TMDB: the titles and years read from your file names, and the ids found. Nothing else.
 """
@@ -199,7 +199,7 @@ def is_tv(root, kind):
 
 
 def videos_under(root, discs=None):
-    """Every video under root, leaving out context-notes folders, hidden and NAS system folders, extras folders,
+    """Every video under root, leaving out context-notes-files folders, hidden and NAS system folders, extras folders,
     samples, and the copies embed.py keeps (<name>.original.mkv) and makes (<name>.embedding.mkv). A folder holding
     a disc as it was copied (BDMV, VIDEO_TS) isn't looked inside; it goes in `discs`."""
     out = []
@@ -209,7 +209,7 @@ def videos_under(root, discs=None):
                 discs.append(Path(dirpath))
             dirs[:] = []
             continue
-        dirs[:] = sorted(d for d in dirs if d != workfiles.FOLDER and not d.startswith((".", "#", "@"))
+        dirs[:] = sorted(d for d in dirs if d not in workfiles.FOLDERS and not d.startswith((".", "#", "@"))
                          and d.lower() not in EXTRAS)
         for f in sorted(files):
             p = Path(dirpath) / f
@@ -659,7 +659,7 @@ def stray_rest(p):
 
 def repairs(plan, root, folders):
     """In a folder that holds one film: subtitle and notes files named for no video get the film's name; a lone
-    context-notes folder named for a video that isn't there (an older name) becomes the film's; clutter in its
+    context-notes-files folder named for a video that isn't there (an older name) becomes the film's; clutter in its
     subfolders ('Other/', 'Logs/') joins the clutter. Folders of subtitles ('Subs', 'Eng. Subs') are left as they are."""
     final = {e["video"]: e["target"] for e in plan.moves + plan.tidy}
     for folder, videos in sorted(folders.items()):
@@ -683,7 +683,7 @@ def repairs(plan, root, folders):
                 continue
             taken.add(dst)
             plan.fixes.append({"kind": "rename", "src": p, "dst": dst, "video": target, "film": video})
-        work = folder / workfiles.FOLDER
+        work = workfiles.base(folder)
         if work.is_dir() and not workfiles.folder(video).is_dir():
             strays = [d for d in work.iterdir() if d.is_dir() and real_ext(d) in workfiles.VIDEO_EXTS
                       and not (folder / d.name).exists()]
@@ -691,7 +691,7 @@ def repairs(plan, root, folders):
                 plan.fixes.append({"kind": "work", "src": strays[0], "dst": workfiles.folder(target), "video": target,
                                    "film": video})
         for sub in entries:
-            if (sub.is_dir() and sub.name != workfiles.FOLDER and not sub.name.startswith(".")
+            if (sub.is_dir() and sub.name not in workfiles.FOLDERS and not sub.name.startswith(".")
                     and "sub" not in sub.name.lower() and sub.name.lower() not in DISC_DIRS):
                 try:
                     plan.clutter += clutter_in(sub, sorted(os.listdir(sub)), [], [])
@@ -807,7 +807,7 @@ def move(src, dst, log):
 
 
 def ignore_files(context_folder, log):
-    """The files that keep media servers out of a context-notes folder, made the way workfiles.make_dirs does."""
+    """The files that keep media servers out of a context-notes-files folder, made the way workfiles.make_dirs does."""
     make_dir(context_folder, log)
     for name, text in workfiles.IGNORE_FILES.items():
         try:
@@ -891,7 +891,7 @@ def follow_in_notes(path, old_stem, new_stem, log):
 
 
 def move_work_folder(old_video, target, log):
-    """context-notes/<old video name>/ -> context-notes/<new video name>/ beside the new video, its entries renamed
+    """context-notes-files/<old video name>/ -> context-notes-files/<new video name>/ beside the new video, its entries renamed
     (from every old name its notes files mention, not only the video's)."""
     old = workfiles.folder(old_video)
     if not old.is_dir():
@@ -908,13 +908,13 @@ def move_work_folder(old_video, target, log):
 
 
 def move_originals(old_video, target, log):
-    """embed.py --convert's kept .mp4 (context-notes/originals/<old name>.mp4) follows the film."""
-    folder = old_video.parent / workfiles.FOLDER / "originals"
+    """embed.py --convert's kept .mp4 (context-notes-files/originals/<old name>.mp4) follows the film."""
+    folder = workfiles.base(old_video.parent) / "originals"
     if not folder.is_dir():
         return
     for p in sorted(folder.iterdir()):
         if workfiles.nfc(p.stem) == workfiles.nfc(old_video.stem):
-            dst = target.parent / workfiles.FOLDER / "originals" / (target.stem + p.suffix)
+            dst = workfiles.base(target.parent) / "originals" / (target.stem + p.suffix)
             ignore_files(dst.parent.parent, log)
             move(p, dst, log)
 
@@ -926,14 +926,14 @@ def top_of(path, root):
 
 def remove_if_empty(d, root, log):
     """Remove a folder this left empty, and the ones above it it leaves empty, up to the library folder. A folder
-    with only .DS_Store-style files counts as empty, and a context-notes folder with only its ignore files too."""
+    with only .DS_Store-style files counts as empty, and a context-notes-files folder with only its ignore files too."""
     d = Path(d)
     while d != root and root in d.parents and d.is_dir():
         try:
             names = os.listdir(d)
         except OSError:
             return
-        ours = set(workfiles.IGNORE_FILES) if d.name == workfiles.FOLDER else set()
+        ours = set(workfiles.IGNORE_FILES) if d.name in workfiles.FOLDERS else set()
         if any(n.lower() not in JUNK and n not in ours for n in names):
             return
         for n in names:
@@ -994,7 +994,7 @@ def apply_plan(plan, root, log, only_clutter_under=None):
         move_work_folder(video, target, log)
         move_originals(video, target, log)
         left.add(video.parent)
-        left.add(video.parent / workfiles.FOLDER)
+        left.add(workfiles.base(video.parent))
     # 2b. repairs beside films that hold one film: stray subtitle and notes files, a notes folder under an old name
     for f in plan.fixes:
         src = now(f["src"])
@@ -1003,25 +1003,25 @@ def apply_plan(plan, root, log, only_clutter_under=None):
             move(src, f["dst"], log)
         else:
             move_work_folder(src.parent.parent / src.name, f["video"], log)
-    # 3. clutter: into its film's (or show's) context-notes/removed/, else the library's
+    # 3. clutter: into its film's (or show's) context-notes-files/removed/, else the library's
     tops = set(renamed.values()) | {top_of(e["target"], root) for e in plan.moves + plan.tidy} - {None}
     for p in sorted(plan.clutter):
         p = now(p)
         top = top_of(p, root)
         if top in tops:
-            dst = top / workfiles.FOLDER / "removed" / p.relative_to(top)
+            dst = workfiles.base(top) / "removed" / p.relative_to(top)
         elif only_clutter_under is not None:
             continue                                       # --only: just the chosen films' clutter
         else:
-            dst = root / workfiles.FOLDER / "removed" / p.relative_to(root)
-        ignore_files(top / workfiles.FOLDER if top in tops else root / workfiles.FOLDER, log)
+            dst = workfiles.base(root) / "removed" / p.relative_to(root)
+        ignore_files(workfiles.base(top if top in tops else root), log)
         move(p, dst, log)
         left.add(p.parent)
     # 4. folders left empty
     for d in sorted(left, key=lambda x: len(x.parts), reverse=True):
         remove_if_empty(d, root, log)
     homes = {e["target"].parent for e in plan.moves} | tops
-    return sorted(d for d in left if d.is_dir() and d != root and d.name != workfiles.FOLDER
+    return sorted(d for d in left if d.is_dir() and d != root and d.name not in workfiles.FOLDERS
                   and d not in homes and not any(t in d.parents for t in homes))
 
 
@@ -1121,7 +1121,7 @@ def show_plan(plan, root, language, lookup, dry_run=True):
                 say(f"       + {leftovers} working file{'s' if leftovers != 1 else ''} beside it "
                     "(tidy.py moves them into its notes folder first)")
             if e["work"]:
-                say(f"       and its notes folder -> {rel(e['target'].parent / workfiles.FOLDER / e['target'].name, root)}")
+                say(f"       and its notes folder -> {rel(workfiles.base(e['target'].parent) / e['target'].name, root)}")
             if e["note"]:
                 say(f"       note: {e['note']}")
             prompts.event("cleanup-film", video=str(e["video"]), target=str(e["target"]), status="rename",
@@ -1143,7 +1143,7 @@ def show_plan(plan, root, language, lookup, dry_run=True):
             prompts.event("cleanup-fix", src=str(f["src"]), dst=str(f["dst"]), change=f["kind"])
         say()
     if plan.clutter:
-        say(f"Clutter ({len(plan.clutter)}): " + ("listed only" if dry_run else "moves into context-notes/removed/ "
+        say(f"Clutter ({len(plan.clutter)}): " + ("listed only" if dry_run else "moves into context-notes-files/removed/ "
                                                                      "after a yes"))
         for p in sorted(plan.clutter):
             say(f"  {rel(p, root)}")

@@ -237,7 +237,7 @@ def browse(text):
                 "error": f"Can't open this folder: {e.strerror or e}"}
     dirs, videos = [], []
     for e in entries:
-        if e.name.startswith(".") or e.name == workfiles.FOLDER:        # working files: nothing to choose in there
+        if e.name.startswith(".") or e.name in workfiles.FOLDERS:        # working files: nothing to choose in there
             continue
         try:
             if e.is_dir():
@@ -965,7 +965,8 @@ class App:
 
     def tidy(self, o):
         """What earlier versions left beside the videos (tidy.py): listed, or with o["move"] moved into their
-        context-notes folders. Not while a run is going: it may be using those files. The move is never cut short
+        context-notes-files folders (and a folder still called context-notes renamed). Not while a run is going: it
+        may be using those files. The move is never cut short
         (no time limit: stopping it half-way would leave files in both places), and nothing else may start while it
         goes (self.moving, see busy())."""
         move = bool(o.get("move"))
@@ -988,6 +989,7 @@ class App:
                 with self.lock:
                     self.moving = None
         return 200, {"videos": [e for e in events if e.get("type") == "tidy"],
+                     "renames": [e for e in events if e.get("type") == "tidy-rename"],
                      "skipped": [e for e in events if e.get("type") == "tidy-skip"],
                      "done": next((e for e in events if e.get("type") == "tidy-done"), None),
                      "subs": [e for e in events if e.get("type") == "subs-check"],
@@ -1364,7 +1366,8 @@ REMOTE_SETTINGS = frozenset({"audience", "notes_language", "seconds_per_word", "
 SETTING_NAMES = {"claude_path": "Where Claude Code is", "route": "Plan or API credits",
                  "api_fallback": "Use API credits when the plan runs out", "api_fallback_usd": "The API credit a run may use",
                  "week_stop_at": "The weekly stop", "wait_for_reset": "Wait for the 5-hour session to reset",
-                 "pace_minutes": "Start one every N minutes", "quality": "Model", "effort": "Thinking effort",
+                 "pace_minutes": "Start one every N minutes", "at_once": "Work on several videos at once",
+                 "at_once_videos": "How many videos at once", "quality": "Model", "effort": "Thinking effort",
                  "frames": "Look at more frames", "download_subs": "Always download subtitles",
                  "replace_bad_subs": "Get a clean copy when they're damaged", "yes_to_all": "Yes to all questions",
                  "autosend": "Send automatically"}
