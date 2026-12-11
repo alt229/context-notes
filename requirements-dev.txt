@@ -1,0 +1,5 @@
+# For working on the project: everything the app needs, plus the tests and the linter.
+#   python3 make_venv.py --dev        or, in an environment you made yourself:  pip install -r requirements-dev.txt
+-r requirements.txt
+pytest>=7.0               # the tests
+ruff>=0.4                  # linting

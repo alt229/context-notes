@@ -33,63 +33,12 @@ Notes appear as small boxed overlays while you watch, in VLC (or any player that
  VLC               loads the .notes.ass next to the video; the extension in vlc/ adds topic checkboxes
 ```
 
-| File | What it does |
-|---|---|
-| `app.py` | The same workflow in your web browser, for anyone who'd rather not use Terminal: `python3 app.py`. The page is kept in parts in `gui/src` (see `gui/README.md`), joined on each request. |
-| `context_notes.py` | **Start here** in Terminal. Runs the whole workflow for one video or a folder: finds the subtitles, checks sync (offers `--align` if needed), `--generate`, `--refine`, builds the `.ass`. Skips steps already done. |
-| `analyze.py` | Prepares an episode: numbered transcript, pulls embedded subtitles out of an MP4/MKV, checks whether an SRT matches the video, finds loud moments with no dialogue, builds contact sheets, optionally re-aligns subtitles. |
-| `make_ass.py` | Merges an SRT and a notes file into one `.ass`. Also the front door for `--generate` and `--refine`. |
-| `generate_notes.py` | Has Claude write a first notes file from the dialogue. (Used through `make_ass.py`.) |
-| `refine_notes.py` | Has Claude look at frames and loud moments to add visual/delivery notes, fix and retime existing ones. (Used through `make_ass.py`.) |
-| `vlc/context_notes.lua` | VLC extension: loads the `.notes.ass` automatically and lets you switch note topics on and off. |
-| `align_check.py` | Checks every note against the speech in the seconds before it; reports stretches that are out and can fix them. |
-| `find_subs.py` | Finds subtitles for a video that has none beside it: `Subs/` folders, OpenSubtitles.com, or speech recognition. |
-| `dedupe.py` | Lists notes that explain something an earlier note already did (the build leaves those out). |
-| `chat_notes.py` | Write the dialogue notes in a claude.ai chat or with Claude Code (your subscription) instead of the API. |
-| `languages.py` | Language codes and names shared by the scripts (`fr`, `fre`, `French` are all French). |
-| `make_venv.py` | Makes this folder's `.venv` with the Python in `.python-version` and installs `requirements.txt` into it. |
-| `tidy.py` | Moves the working files earlier versions left beside your videos into their `context-notes-files` folders (see [Where the files go](#where-the-files-go)). |
-| `subcheck.py` | Looks for damaged subtitles: mangled characters ("Î½" for "v", "Ã©" for "é") and text-recognition mistakes ("l told you", "g reat"). Reports only; every run and `tidy.py` use it too (see [Damaged subtitles](#damaged-subtitles)). |
-| `embed.py` | Puts a film's notes inside the `.mkv` as a subtitle track, for films that already have a `.notes.ass` (see [Putting the notes inside the film](#putting-the-notes-inside-the-film)). |
-| `film_ids.py` | Finds which film or episode each set of notes is for (its IMDb and TMDB ids) and writes them into the notes file and the `.ass` header (see [Which film: IMDb and TMDB ids](#which-film-imdb-and-tmdb-ids)). |
-| `cleanup.py` | Gives a film or TV library standard names, the way Plex and Jellyfin name them (`Title (Year) {tmdb-N}/...`, `Show (Year)/Season 01/Show (Year) - s01e01 - Title`): lists what it would rename, what moves along (subtitles, notes, the context-notes-files folder), what to decide by hand and the clutter, asks, then renames. Nothing is deleted; clutter goes to `context-notes-files/removed/`; every change goes in an undo log (`--undo LOG` puts it all back). `--dry-run`, `--only TEXT`, `--skip TEXT`, `--set-title TMDB_ID TITLE`, `--language de-DE`, `--offline`. Episode numbers are checked against TMDB by title; anything unsure, locked or still copying is left for you to decide. |
-| `tmdb.py` | Saves and tests your TMDB (themoviedb.org) key: `python3 tmdb.py --set-key` (asked for, hidden), `--test`. The app's Settings has the same. TMDB gives the library cleanup titles in your language and episode titles. |
-| `research.py` | Looks a film up for its Behind the Scenes track: its commentary tracks, if any, and the web, with a source for every fact (see [Behind the Scenes](#behind-the-scenes-how-a-film-was-made)). |
-| `scan_ass.py` | Reads a `.notes.ass` back: what it was built with (its `; Look:` line) and the notes in it. |
-| `workfiles.py` | Where each script puts a video's working files, and finds them again. |
-| `prompts.py` | How the scripts ask questions: in Terminal as usual, or answered by another program such as a GUI ([docs/gui-protocol.md](docs/gui-protocol.md)). |
-
-The shared code the scripts above are built from (none of these are run on their own):
-
-| File | What it holds |
-|---|---|
-| `claude_api.py` | The Claude API: the key, sending a request (with retries), prices and image sizes. |
-| `claude_code.py` | Your Claude plan: one request through Claude Code in the background (`claude -p`), with no API key and no tools beyond reading the contact sheets (and web search for the Behind the Scenes look-up). Also whether Claude Code is installed and signed in. |
-| `sending.py` | What `--generate` and `--refine` share: the plan or the API for each request (and moving to API credits when the plan runs out, if allowed), the estimate, the question before sending, and sending the parts one at a time while keeping what was written if a run stops. |
-| `cli_common.py` | The options `context_notes.py` and `make_ass.py` share (the model, effort, `--limit`, and how the notes look), defined once, and the code that passes them from one script to the next. |
-| `settings.py` | This install's defaults (the Settings page writes them; every script reads them). |
-| `jobqueue.py` | The app's queue: runs lined up to go one after another, kept between starts. |
-| `appversion.py` | Which version and build of Context Notes this is (the app shows it). |
-| `usage.py` | The ledger of what each request cost, the credit estimate and the session meter. |
-| `subtitles.py` | Reading and writing `.srt` files, and finding a note's quoted words in them. |
-| `timecode.py` | Times: `1:02:03,500`, `5:00`, `5m` and the like, read and written. |
-| `pythonpin.py` | The Python version `.venv` is made with (`.python-version`), and the note when a newer one starts the app. |
-| `fileio.py` | Writing files all at once (so a stop never leaves half a file), backups, and the config folder. |
-
-## Requirements
-
-- Python 3.14 for the environment (the version in `.python-version`; the scripts run on 3.9 or newer). Python 3.15
-  is out, but speech recognition can't be installed on it yet (onnxruntime, which faster-whisper needs, has no 3.15
-  build), so `make_venv.py` makes `.venv` with 3.14 and the app says so when a newer one starts it. Intel Macs: there's
-  no 3.14 build of it either, so speech recognition is left out there (everything else works); Python 3.13 has one.
-- `ffmpeg` and `ffprobe` for anything that touches a video (`brew install ffmpeg`, `apt install ffmpeg`, or [ffmpeg.org](https://ffmpeg.org/download.html))
-- `python3 make_venv.py` (one step: makes `.venv` with Python 3.14 and installs `requirements.txt`: numpy and Pillow for the video checks, faster-whisper for speech recognition, guessit for reading film and episode names (the library cleanup), and pytest and ruff for development. faster-whisper is a large download; in an environment of your own, skip it with `pip install numpy Pillow` if you won't use speech recognition)
-- Only if you want Claude to write or refine notes: [Claude Code](https://claude.com/claude-code) signed in with a
-  Claude Pro or Max plan (the default; no API credits), or an Anthropic API key
-
-Writing notes by hand and building the `.ass` needs nothing beyond Python.
-
 ## Quick start
+
+You need Python 3.14, ffmpeg and Git. For Claude to write the notes: [Claude Code](https://claude.com/claude-code)
+signed in with a Claude Pro or Max plan, or an Anthropic API key. More in [Requirements](#requirements).
+
+### macOS and Linux, in Terminal
 
 ```bash
 git clone https://github.com/alt229/context-notes.git
@@ -101,11 +50,28 @@ source .venv/bin/activate
 
 # Try the bundled example (no API key, no video needed)
 python3 make_ass.py examples/help-desk/the-help-desk.srt examples/help-desk/notes-the-help-desk.json -o demo.ass
+
+python3 app.py                      # the app: opens a page in your browser
 ```
 
-On Windows, see [Windows](#windows) for the same steps in PowerShell.
+### Windows, in PowerShell
 
-Then with your own episodes (put your own files wherever you like; nothing in this repository needs them to live in it):
+Paste this into PowerShell (Start menu, type "PowerShell"; no administrator needed):
+
+```powershell
+irm https://raw.githubusercontent.com/alt229/context-notes/master/scripts/install.ps1 | iex
+```
+
+It installs what's missing, downloads Context Notes to `C:\Users\<you>\context-notes`, puts **Context Notes** and
+**Update Context Notes** on your desktop and starts the app. After that, double-click **Context Notes** to start it.
+Doing it by hand, and everything else about Windows: [Windows](#windows). The commands in this README say `python3`;
+on Windows, type `python`.
+
+### Your first film
+
+In the app: choose a film or a folder, then **Write the notes** ([The app](#the-app-in-your-browser)). In Terminal:
+
+Put your own files wherever you like; nothing in this repository needs them to live in it.
 
 ```bash
 # One-time: sign Claude Code in with your Claude account (notes are written on your plan by default)
@@ -140,6 +106,19 @@ python3 make_ass.py episode.srt --refine --video episode.mp4
 
 Your video has subtitles inside it? Skip the SRT: `python3 analyze.py episode.mp4` extracts them (`--list-tracks`, `--sub-track N`, `--strip-sdh` are there if you need them).
 
+## Requirements
+
+- Python 3.14 for the environment (the version in `.python-version`; the scripts run on 3.9 or newer). Python 3.15
+  is out, but speech recognition can't be installed on it yet (onnxruntime, which faster-whisper needs, has no 3.15
+  build), so `make_venv.py` makes `.venv` with 3.14 and the app says so when a newer one starts it. Intel Macs: there's
+  no 3.14 build of it either, so speech recognition is left out there (everything else works); Python 3.13 has one.
+- `ffmpeg` and `ffprobe` for anything that touches a video (`brew install ffmpeg`, `apt install ffmpeg`, or [ffmpeg.org](https://ffmpeg.org/download.html))
+- `python3 make_venv.py` (one step: makes `.venv` with Python 3.14 and installs `requirements.txt`: numpy and Pillow for the video checks, faster-whisper for speech recognition, and guessit for reading film and episode names (the library cleanup); `--dev` adds pytest and ruff, from `requirements-dev.txt`, for working on the project. faster-whisper is a large download; in an environment of your own, skip it with `pip install numpy Pillow` if you won't use speech recognition)
+- Only if you want Claude to write or refine notes: [Claude Code](https://claude.com/claude-code) signed in with a
+  Claude Pro or Max plan (the default; no API credits), or an Anthropic API key
+
+Writing notes by hand and building the `.ass` needs nothing beyond Python.
+
 ## Windows
 
 Everything runs on Windows itself; WSL isn't needed.
@@ -147,7 +126,7 @@ Everything runs on Windows itself; WSL isn't needed.
 **The easiest way:** paste this into PowerShell (Start menu, type "PowerShell"; no administrator needed):
 
 ```powershell
-irm https://raw.githubusercontent.com/alt229/context-notes/master/install.ps1 | iex
+irm https://raw.githubusercontent.com/alt229/context-notes/master/scripts/install.ps1 | iex
 ```
 
 It installs what's missing with winget (Git, Python 3.14, ffmpeg, and if you say yes VLC and Claude Code), downloads
@@ -167,16 +146,17 @@ python make_venv.py                 # makes .venv with Python 3.14 (py -3.14) an
 python app.py
 ```
 
-- **The easy way, without PowerShell:** double-click `make-shortcut.bat` once. It puts two shortcuts on your desktop:
+- **The easy way, without PowerShell:** double-click `scripts\make-shortcut.bat` once. It puts two shortcuts on your desktop:
   - **Context Notes** starts the app (`context-notes.bat`). Before every start it checks the `.venv` folder
     (`make_venv.py --ready`): when it's missing, made with another Python (3.15, say) or damaged, it sets it up first
     with Python 3.14, offering to install 3.14 with winget when it isn't there (answer Y). That takes a few minutes,
     once. An old `.venv` is kept as `.venv-3.15`.
-  - **Update Context Notes** downloads the latest version (`update.bat`: `git pull`), switches long paths on if
+  - **Update Context Notes** downloads the latest version (`scripts\update.bat`: `git pull`), switches long paths on if
     they're off (Windows asks to allow it), installs anything new it needs, and starts the app.
-  - If that update stops with "Not possible to fast-forward" (a copy from before December 2026), double-click
-    `update-context-notes.bat` once: it moves the copy to the current version, makes the shortcuts again and starts
-    the app. On macOS or Linux, in the folder: `git fetch origin && git reset --hard origin/master`.
+  - If that update stops with "Not possible to fast-forward" (a copy from before December 2026), download
+    [`scripts/catch-up.bat`](scripts/catch-up.bat) (or get it from whoever gave you the app), put it in your
+    context-notes folder and double-click it once: it moves the copy to the current version, makes the shortcuts
+    again and starts the app. On macOS or Linux, in the folder: `git fetch origin && git reset --hard origin/master`.
 - Already set up with another Python, and you'd rather type it? `python make_venv.py` keeps your `.venv` as
   `.venv-3.15` and makes a new one with 3.14 (install 3.14 first: `winget install Python.Python.3.14`). Close the app
   before you run it.
@@ -193,7 +173,7 @@ python app.py
   "cannot find the path specified". A video's working folder is named after it, and so are the files in it, so a
   long name counts twice: a 4K release with a 113-character file name needs paths of about 285 characters even at
   the top of a drive. A run (and the app's list) says so and stops such a video before any work. The installer and
-  **Update Context Notes** switch long paths on (`long-paths.ps1`; Windows asks once to allow it), then sign out of
+  **Update Context Notes** switch long paths on (`scripts\long-paths.ps1`; Windows asks once to allow it), then sign out of
   Windows and back in. By hand, in an administrator PowerShell:
   `Set-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' LongPathsEnabled 1`, then sign out and in.
   (Or give the video a shorter name.)
@@ -870,10 +850,69 @@ Do not add video files, full subtitle files, or generated `.ass`/transcripts of 
 Sharing notes more widely (a catalog or site of notes, and getting them into Plex, Jellyfin, Emby, Kodi or a NAS) is
 planned, not built: see the [roadmap](ROADMAP.md).
 
+## Project layout
+
+The scripts sit at the top of the folder, so each one runs as `python3 <script>.py` with nothing installed as a
+package. The folders:
+
+| Folder | What's in it |
+|---|---|
+| `scripts/` | Windows: the installer (`install.ps1`), the updater (`update.bat`), the desktop shortcuts (`make-shortcut.bat`), long paths (`long-paths.ps1`) and `catch-up.bat` for copies that can't update themselves. `context-notes.bat`, which starts the app, stays at the top. |
+| `gui/` | The app's page, in parts (`gui/README.md`). |
+| `vlc/` | The VLC extension. |
+| `docs/` | The app's protocol (`docs/gui-protocol.md`) and other references. |
+| `examples/` | A made-up episode's subtitles and notes, to try a build with nothing else. |
+| `samples/` | Finished notes for a few films and a short clip, to see what a run makes. |
+| `tests/` | The tests (`pytest`): a fake Claude API and Claude Code, and short videos ffmpeg makes. |
+| `bench/` | Comparing models and settings on the same films (it spends API credits). |
+
+| File | What it does |
+|---|---|
+| `app.py` | The same workflow in your web browser, for anyone who'd rather not use Terminal: `python3 app.py`. The page is kept in parts in `gui/src` (see `gui/README.md`), joined on each request. |
+| `context_notes.py` | **Start here** in Terminal. Runs the whole workflow for one video or a folder: finds the subtitles, checks sync (offers `--align` if needed), `--generate`, `--refine`, builds the `.ass`. Skips steps already done. |
+| `analyze.py` | Prepares an episode: numbered transcript, pulls embedded subtitles out of an MP4/MKV, checks whether an SRT matches the video, finds loud moments with no dialogue, builds contact sheets, optionally re-aligns subtitles. |
+| `make_ass.py` | Merges an SRT and a notes file into one `.ass`. Also the front door for `--generate` and `--refine`. |
+| `generate_notes.py` | Has Claude write a first notes file from the dialogue. (Used through `make_ass.py`.) |
+| `refine_notes.py` | Has Claude look at frames and loud moments to add visual/delivery notes, fix and retime existing ones. (Used through `make_ass.py`.) |
+| `vlc/context_notes.lua` | VLC extension: loads the `.notes.ass` automatically and lets you switch note topics on and off. |
+| `align_check.py` | Checks every note against the speech in the seconds before it; reports stretches that are out and can fix them. |
+| `find_subs.py` | Finds subtitles for a video that has none beside it: `Subs/` folders, OpenSubtitles.com, or speech recognition. |
+| `dedupe.py` | Lists notes that explain something an earlier note already did (the build leaves those out). |
+| `chat_notes.py` | Write the dialogue notes in a claude.ai chat or with Claude Code (your subscription) instead of the API. |
+| `languages.py` | Language codes and names shared by the scripts (`fr`, `fre`, `French` are all French). |
+| `make_venv.py` | Makes this folder's `.venv` with the Python in `.python-version` and installs `requirements.txt` into it (`--dev` adds `requirements-dev.txt`). |
+| `tidy.py` | Moves the working files earlier versions left beside your videos into their `context-notes-files` folders (see [Where the files go](#where-the-files-go)). |
+| `subcheck.py` | Looks for damaged subtitles: mangled characters ("Î½" for "v", "Ã©" for "é") and text-recognition mistakes ("l told you", "g reat"). Reports only; every run and `tidy.py` use it too (see [Damaged subtitles](#damaged-subtitles)). |
+| `embed.py` | Puts a film's notes inside the `.mkv` as a subtitle track, for films that already have a `.notes.ass` (see [Putting the notes inside the film](#putting-the-notes-inside-the-film)). |
+| `film_ids.py` | Finds which film or episode each set of notes is for (its IMDb and TMDB ids) and writes them into the notes file and the `.ass` header (see [Which film: IMDb and TMDB ids](#which-film-imdb-and-tmdb-ids)). |
+| `cleanup.py` | Gives a film or TV library standard names, the way Plex and Jellyfin name them (`Title (Year) {tmdb-N}/...`, `Show (Year)/Season 01/Show (Year) - s01e01 - Title`): lists what it would rename, what moves along (subtitles, notes, the context-notes-files folder), what to decide by hand and the clutter, asks, then renames. Nothing is deleted; clutter goes to `context-notes-files/removed/`; every change goes in an undo log (`--undo LOG` puts it all back). `--dry-run`, `--only TEXT`, `--skip TEXT`, `--set-title TMDB_ID TITLE`, `--language de-DE`, `--offline`. Episode numbers are checked against TMDB by title; anything unsure, locked or still copying is left for you to decide. |
+| `tmdb.py` | Saves and tests your TMDB (themoviedb.org) key: `python3 tmdb.py --set-key` (asked for, hidden), `--test`. The app's Settings has the same. TMDB gives the library cleanup titles in your language and episode titles. |
+| `research.py` | Looks a film up for its Behind the Scenes track: its commentary tracks, if any, and the web, with a source for every fact (see [Behind the Scenes](#behind-the-scenes-how-a-film-was-made)). |
+| `scan_ass.py` | Reads a `.notes.ass` back: what it was built with (its `; Look:` line) and the notes in it. |
+| `workfiles.py` | Where each script puts a video's working files, and finds them again. |
+| `prompts.py` | How the scripts ask questions: in Terminal as usual, or answered by another program such as a GUI ([docs/gui-protocol.md](docs/gui-protocol.md)). |
+
+The shared code the scripts above are built from (none of these are run on their own):
+
+| File | What it holds |
+|---|---|
+| `claude_api.py` | The Claude API: the key, sending a request (with retries), prices and image sizes. |
+| `claude_code.py` | Your Claude plan: one request through Claude Code in the background (`claude -p`), with no API key and no tools beyond reading the contact sheets (and web search for the Behind the Scenes look-up). Also whether Claude Code is installed and signed in. |
+| `sending.py` | What `--generate` and `--refine` share: the plan or the API for each request (and moving to API credits when the plan runs out, if allowed), the estimate, the question before sending, and sending the parts one at a time while keeping what was written if a run stops. |
+| `cli_common.py` | The options `context_notes.py` and `make_ass.py` share (the model, effort, `--limit`, and how the notes look), defined once, and the code that passes them from one script to the next. |
+| `settings.py` | This install's defaults (the Settings page writes them; every script reads them). |
+| `jobqueue.py` | The app's queue: runs lined up to go one after another, kept between starts. |
+| `appversion.py` | Which version and build of Context Notes this is (the app shows it). |
+| `usage.py` | The ledger of what each request cost, the credit estimate and the session meter. |
+| `subtitles.py` | Reading and writing `.srt` files, and finding a note's quoted words in them. |
+| `timecode.py` | Times: `1:02:03,500`, `5:00`, `5m` and the like, read and written. |
+| `pythonpin.py` | The Python version `.venv` is made with (`.python-version`), and the note when a newer one starts the app. |
+| `fileio.py` | Writing files all at once (so a stop never leaves half a file), backups, and the config folder. |
+
 ## Development
 
 ```bash
-python3 make_venv.py && source .venv/bin/activate     # or pip install -r requirements.txt in your own environment
+python3 make_venv.py --dev && source .venv/bin/activate   # or pip install -r requirements-dev.txt in your own environment
 pytest          # no network, no API key, no real video needed (a fake API server and synthetic ffmpeg clips are used)
 ruff check .
 ```

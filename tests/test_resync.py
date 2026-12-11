@@ -4,6 +4,7 @@ import re
 import subprocess
 
 import pytest
+import conftest
 from conftest import make_srt, needs_ffmpeg, run_cli
 
 import analyze
@@ -18,7 +19,7 @@ def make_video(path, burst_period=6.0, shift=0.9):
     expr = f"0.5*sin(2*PI*1000*t)*(gte(t,{3 + shift})*lt(mod(t-{3 + shift},{burst_period}),2))"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=duration=150:size=320x240:rate=10",
                     "-f", "lavfi", "-i", f"aevalsrc='{expr}':s=16000:d=150", "-c:v", "libx264", "-g", "10",
-                    "-pix_fmt", "yuv420p", "-c:a", "aac", "-t", "150", str(path)], check=True)
+                    "-pix_fmt", "yuv420p", *conftest.AAC, "-t", "150", str(path)], check=True)
 
 
 NOTES = [{"at": "00:00:03,000", "category": "About these notes", "text": "Intro", "kind": "speech"},

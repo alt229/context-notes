@@ -1,9 +1,10 @@
 # Switches Windows' long paths on, once, so videos with long names work. A video's working folder is named after it
 # and so are the files in it, so a long release name passes Windows' 260-character limit, and the run stops such a
 # video until long paths are on (README, Windows). It needs administrator rights: Windows asks once to allow it.
-# Does nothing when they're on already. install.ps1 and update.bat run it. Created 2026-11-10.
+# Does nothing when they're on already. install.ps1 and update.bat run it. Created 2026-11-10. From the
+# context-notes folder:
 #
-#     powershell -NoProfile -ExecutionPolicy Bypass -File long-paths.ps1
+#     powershell -NoProfile -ExecutionPolicy Bypass -File scripts\long-paths.ps1
 
 $Key = 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem'
 

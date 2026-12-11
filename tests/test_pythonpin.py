@@ -121,23 +121,32 @@ def test_ready_says_whether_the_launcher_can_start_the_app(tmp_path, monkeypatch
 
 
 def test_the_windows_launchers_hang_together():
-    """context-notes.bat, update.bat and make-shortcut.bat can't run here, so check what can be: Windows line endings,
-    plain ASCII, every goto/call has its label, and the files they name exist."""
+    """context-notes.bat and the .bat files in scripts/ can't run here, so check what can be: Windows line endings,
+    plain ASCII, every goto/call has its label, and the files they name exist (in the folder or in scripts/)."""
     import re
     here = Path(make_venv.__file__).parent
-    for name in ("context-notes.bat", "update.bat", "make-shortcut.bat", "update-context-notes.bat"):
+    scripts = here / "scripts"
+    for name in ("context-notes.bat", "scripts/update.bat", "scripts/make-shortcut.bat", "scripts/catch-up.bat"):
         raw = (here / name).read_bytes()
         assert raw.count(b"\n") == raw.count(b"\r\n") and raw.isascii(), name
         text = raw.decode("ascii")
         labels = set(re.findall(r"(?im)^:(\w+)\s*$", text))
         for target in re.findall(r"(?i)\b(?:goto|call)\s+:(\w+)", text):
             assert target.lower() == "eof" or target in labels, f"{name}: no :{target}"
-        for named in re.findall(r"(?<![%~\w.-])[a-z][\w.-]*\.(?:py|bat)\b", text):     # not %~2context-notes.bat
-            if named not in ("activate.bat", "context-notes-update.bat", "context-notes-catch-up.bat"):   # .venv, temp copies
-                assert (here / named).exists(), f"{name}: {named}"
-    assert "make_venv.py --ready" in (here / "context-notes.bat").read_text(encoding="utf-8")
-    assert "git pull --ff-only" in (here / "update.bat").read_text(encoding="utf-8")
-    catch_up = (here / "update-context-notes.bat").read_text(encoding="utf-8")
+        for named in re.findall(r"(?<![%~\w.\\-])(?:scripts\\)?[a-z][\w.-]*\.(?:py|bat|ps1)\b", text):
+            if named in ("activate.bat", "context-notes-update.bat", "context-notes-catch-up.bat"):   # .venv, temp copies
+                continue
+            if "\\" in named:                                                    # scripts\x.bat: exactly there
+                assert (here / named.replace("\\", "/")).exists(), f"{name}: {named}"
+            else:                                                                 # a bare name, often in a comment
+                assert (here / named).exists() or (scripts / named).exists(), f"{name}: {named}"
+    assert not list(here.glob("*.ps1")) and sorted(p.name for p in here.glob("*.bat")) == ["context-notes.bat"]
+    launcher = (here / "context-notes.bat").read_text(encoding="utf-8")
+    assert "make_venv.py --ready" in launcher and 'call "scripts\\make-shortcut.bat" --no-pause' in launcher
+    update = (scripts / "update.bat").read_text(encoding="utf-8")
+    assert "git pull --ff-only" in update and '--from-copy "%~dp0.."' in update     # it works in the folder above
+    assert "Split-Path $env:CN_HERE" in (scripts / "make-shortcut.bat").read_text(encoding="utf-8")
+    catch_up = (scripts / "catch-up.bat").read_text(encoding="utf-8")
     # It replaces a copy only when the histories share nothing and no file of the app was edited: in that order.
     steps = ["git pull --ff-only", "git fetch origin", "git merge-base HEAD origin/master", "git diff --quiet HEAD",
              "git reset --hard origin/master"]
@@ -149,18 +158,20 @@ def test_the_windows_installer_hangs_together():
     page), Windows line endings, the files it calls exist, and it reads the pin rather than naming a version."""
     import re
     here = Path(make_venv.__file__).parent
-    raw = (here / "install.ps1").read_bytes()
+    raw = (here / "scripts" / "install.ps1").read_bytes()
     assert raw.isascii() and raw.count(b"\n") == raw.count(b"\r\n")
     text = raw.decode("ascii")
-    for named in ("make-shortcut.bat", "context-notes.bat", ".python-version"):
-        assert named in text and (here / named).exists(), named
-    assert "--no-pause" in (here / "make-shortcut.bat").read_text(encoding="utf-8")
+    for named in ("scripts\\make-shortcut.bat", "scripts\\long-paths.ps1", "context-notes.bat", ".python-version"):
+        assert named in text and (here / named.replace("\\", "/")).exists(), named
+    assert "Split-Path $PSScriptRoot" in text                                  # its own copy is the folder above
+    assert "--no-pause" in (here / "scripts" / "make-shortcut.bat").read_text(encoding="utf-8")
     assert not re.search(r"Python\.Python\.3\.\d", text)                      # the version comes from .python-version
-    assert "raw.githubusercontent.com/alt229/context-notes/master/install.ps1" in text
+    assert "raw.githubusercontent.com/alt229/context-notes/master/scripts/install.ps1" in text
     # long-paths.ps1 (2026-11-10): the installer and the updater both run it, and it has the same needs
-    raw = (here / "long-paths.ps1").read_bytes()
+    raw = (here / "scripts" / "long-paths.ps1").read_bytes()
     assert raw.isascii() and raw.count(b"\n") == raw.count(b"\r\n")
-    assert "long-paths.ps1" in text and "-File long-paths.ps1" in (here / "update.bat").read_text(encoding="utf-8")
+    update = (here / "scripts" / "update.bat").read_text(encoding="utf-8")
+    assert "-File scripts\\long-paths.ps1" in update
     assert "LongPathsEnabled" in raw.decode("ascii") and "-Verb RunAs" in raw.decode("ascii")
 
 

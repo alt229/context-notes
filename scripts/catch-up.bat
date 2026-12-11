@@ -1,13 +1,14 @@
 @echo off
-rem update-context-notes.bat - one double-click to bring any copy of Context Notes up to date, from wherever this
+rem catch-up.bat - one double-click to bring any copy of Context Notes up to date, from wherever this
 rem file is. It finds the context-notes folder, downloads the latest version, puts the "Context Notes" and "Update
 rem Context Notes" shortcuts on the desktop, sets the app up with Python 3.14 if it needs it, and starts it.
 rem It's the file to send someone whose copy can't update itself: an old copy without the shortcuts, or one from
 rem before the project's history was replaced (there, "Update Context Notes" stops with "Not possible to
-rem fast-forward"). For everyday updates use the "Update Context Notes" shortcut (update.bat).
-rem Put it in the context-notes folder (the one with app.py) and double-click it. It also works from anywhere when
-rem that folder is in your user folder, Documents, Desktop or Downloads. It runs from a copy in your temporary
-rem folder, because the update may replace this file. Created 2026-10-30, made general 2026-12-01.
+rem fast-forward"). For everyday updates use the "Update Context Notes" shortcut (scripts\update.bat).
+rem Put it in the context-notes folder (the one with app.py), or leave it in scripts\ there, and double-click it.
+rem It also works from anywhere when that folder is in your user folder, Documents, Desktop or Downloads. It runs
+rem from a copy in your temporary folder, because the update may replace this file. Created 2026-10-30, made
+rem general 2026-12-01, renamed and moved to scripts\ 2026-12-11.
 setlocal
 if "%~1"=="--from-copy" goto :update
 copy /y "%~f0" "%TEMP%\context-notes-catch-up.bat" >nul
@@ -16,6 +17,8 @@ exit /b
 
 :update
 cd /d "%~2"
+if exist "app.py" goto :found
+if exist "..\app.py" cd /d ..
 if exist "app.py" goto :found
 for %%d in ("%USERPROFILE%\context-notes" "%USERPROFILE%\Documents\context-notes" "%USERPROFILE%\Desktop\context-notes" "%USERPROFILE%\Downloads\context-notes") do if exist "%%~d\app.py" cd /d "%%~d"
 if exist "app.py" goto :found
@@ -29,12 +32,6 @@ echo.
 where git >nul 2>&1
 if errorlevel 1 echo Git isn't installed, so it can't update. Install it with: winget install Git.Git
 if errorlevel 1 goto :fail
-rem A copy of this file that came by message, not by git, would stop the update from adding the project's own copy.
-if not exist "update-context-notes.bat" goto :pull
-git ls-files --error-unmatch update-context-notes.bat >nul 2>&1
-if errorlevel 1 del "update-context-notes.bat"
-
-:pull
 git pull --ff-only
 if not errorlevel 1 goto :updated
 rem The usual update failed. One cause this file can fix: the project's history was replaced, so this copy and the
@@ -53,7 +50,7 @@ if errorlevel 1 goto :pull_failed
 
 :updated
 echo.
-call make-shortcut.bat --no-pause
+call scripts\make-shortcut.bat --no-pause
 echo.
 echo Starting Context Notes. The first time, it gets itself ready, which takes a few minutes:
 echo leave this window open, and if it asks to install Python 3.14, press Y.

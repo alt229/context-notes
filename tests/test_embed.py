@@ -6,6 +6,7 @@ import subprocess
 from collections import namedtuple
 
 import pytest
+import conftest
 from conftest import needs_ffmpeg, run_cli
 
 import context_notes as cn
@@ -41,7 +42,7 @@ def make_clips(d):
     d.mkdir(parents=True, exist_ok=True)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=duration=4:size=160x120:rate=10",
                     "-f", "lavfi", "-i", "sine=frequency=440:duration=4", "-c:v", "libx264", "-pix_fmt", "yuv420p",
-                    "-c:a", "aac", "-t", "4", str(d / "plain.mkv")], check=True)
+                    *conftest.AAC, "-t", "4", str(d / "plain.mkv")], check=True)
     # one with a subtitle track (default) and two chapters, like a film from a disc
     (d / "subs.srt").write_text("1\n00:00:01,000 --> 00:00:02,000\nHello\n")
     (d / "chapters.txt").write_text(";FFMETADATA1\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=0\nEND=2000\ntitle=One\n"

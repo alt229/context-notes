@@ -240,6 +240,9 @@ this folder (this folder is a public repository).
   all. Check a surprising move by transcribing just that minute with `vad_filter=False`, as `analyze.transcribe` does
   but without the filter. Also: faster-whisper 1.2.1's own file reader fails with PyAV 19 (`metadata_errors`); the
   scripts hand it samples, so they're unaffected.
+- **ffmpeg 9's AAC encoder can hang on synthetic tones** (2026-12-11): a test clip with a 1 kHz burst from 4.6 s
+  spun for ever (macOS and Windows CI, cancelled at the time limit; Ubuntu's older ffmpeg was fine). Test clips encode
+  sound with `conftest.AAC` (the "fast" coder); never a bare `-c:a aac` in a test.
 - Re-timing (`--align`) needs subtitles in the language being spoken. English subtitles on a German film can only
   be measured through the German ones (`--original-subs`).
 - `bench/` runs store absolute paths in `cell.json`. Rewrite them if a run folder moves.

@@ -3,6 +3,7 @@ import os
 import subprocess
 
 import pytest
+import conftest
 from conftest import make_srt, needs_ffmpeg, run_cli
 
 import analyze
@@ -244,7 +245,7 @@ def _clip(path, seconds=4):
     path.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"testsrc=duration={seconds}:size=160x120:rate=5",
                     "-f", "lavfi", "-i", f"sine=frequency=440:duration={seconds}", "-c:v", "libx264", "-g", "5",
-                    "-pix_fmt", "yuv420p", "-c:a", "aac", str(path)], check=True)
+                    "-pix_fmt", "yuv420p", *conftest.AAC, str(path)], check=True)
     return path
 
 

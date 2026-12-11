@@ -5,7 +5,7 @@ Thanks for looking. This is a small beta project; issues and pull requests are w
 ## Setup
 
 ```bash
-python3 make_venv.py          # makes .venv with the Python in .python-version and installs requirements.txt
+python3 make_venv.py --dev    # makes .venv with the Python in .python-version; installs requirements-dev.txt
 source .venv/bin/activate     # Windows: .venv\Scripts\Activate.ps1
 pytest
 ruff check .

@@ -4,7 +4,7 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/)
 (while pre-1.0, minor versions may change the notes format or command line).
 
-## [0.2.0] - Unreleased
+## [0.2.0] - 2026-12-11
 
 ### Added
 - **Several videos at once** (2026-12-01), for runs that ask nothing: the app's queue, and `context_notes.py` on a
@@ -30,6 +30,10 @@ All notable changes to this project are recorded here. The format follows
   them.
 
 ### Fixed
+- **The tests no longer hang on macOS and Windows** (2026-12-11). ffmpeg 9's AAC encoder spins for ever on one of
+  the tones the tests make for their clips (a 1 kHz burst from 4.6 s), so `tests/test_resync.py` waited until the
+  CI run was stopped. The test clips now use the encoder's "fast" coder (`conftest.AAC`). The app never encodes
+  AAC, so films weren't affected.
 - **Library cleanup (`cleanup.py`)**: a folder holding several films is no longer renamed after one of them
   (`--only`, `--skip`, or films left to decide); a subtitle goes with the video whose name fits it best
   (`Blade.Runner.2049.srt` no longer follows `Blade.Runner.mkv`); `--undo` works from any folder and after a run cut
@@ -58,12 +62,23 @@ All notable changes to this project are recorded here. The format follows
 ### Changed
 - `SECURITY.md` describes the app, where keys are kept and what is sent when. The owner's own session notes moved
   out of the repository.
-- **`update-context-notes.bat`** (was a one-off file for a tester) brings any Windows copy up to date from wherever
-  the file is put: it finds the folder, updates, makes the shortcuts and starts the app. It also moves a copy from
-  before the project was re-published on to the new version, when no file of the app was edited there.
+- **`scripts/catch-up.bat`** (was a one-off file for a tester, then `update-context-notes.bat`) brings any Windows
+  copy up to date from wherever the file is put: it finds the folder, updates, makes the shortcuts and starts the
+  app. It also moves a copy from before the project was re-published on to the new version, when no file of the app
+  was edited there.
 - The published repository's history starts again from one commit. An older copy's "Update Context Notes" stops
-  once with "Not possible to fast-forward": run `update-context-notes.bat`, or in the folder
+  once with "Not possible to fast-forward": run `scripts/catch-up.bat`, or in the folder
   `git fetch origin && git reset --hard origin/master`.
+- **The Windows scripts moved to `scripts/`** (2026-12-11): `install.ps1`, `update.bat`, `make-shortcut.bat`,
+  `long-paths.ps1` and `catch-up.bat`. `context-notes.bat`, which starts the app, stays at the top. The installer's
+  address is now `.../master/scripts/install.ps1`. Desktop shortcuts made before the move keep working: the first
+  update still ends by starting the app, and `context-notes.bat` then makes the shortcuts again, once, when "Update
+  Context Notes" points at the old place.
+- **pytest and ruff moved to `requirements-dev.txt`** (2026-12-11), so the app's own setup no longer installs them.
+  `python3 make_venv.py --dev` installs them too.
+- README: the Quick start comes right after "How it works", with macOS and Linux, and Windows, each on its own; the
+  file tables moved to "Project layout", near the end.
+- A release is tagged `v<version>` on GitHub, with its notes from this file, once its heading here has a date.
 - `LICENSE`: the copyright holder is Great Scott Consulting Services.
 - **The working-files folder is now `context-notes-files`** (was `context-notes`, 2026-12-01). The old name read as
   if the notes were in it, and it also holds kept originals and removed clutter. A library made with an earlier

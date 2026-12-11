@@ -15,6 +15,10 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 FFMPEG = shutil.which("ffmpeg") is not None and shutil.which("ffprobe") is not None
 needs_ffmpeg = pytest.mark.skipif(not FFMPEG, reason="ffmpeg/ffprobe not installed")
+# Test clips' sound: ffmpeg's AAC encoder (its default "twoloop" coder) spins for ever on some of the tones these
+# tests make (ffmpeg 9.1, Homebrew and CI on macOS and Windows; a 1 kHz burst from 4.6 s in a 6 s period, from
+# tests/test_resync.py, 2026-12-11). The "fast" coder doesn't, and the clips' sound is the same for the tests.
+AAC = ("-c:a", "aac", "-aac_coder", "fast")
 WINDOWS = os.name == "nt"
 
 # A run in a process group of its own, and the way to stop it as Ctrl-C does: SIGINT to the group, or on Windows

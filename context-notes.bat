@@ -1,9 +1,10 @@
 @echo off
-rem Starts Context Notes on Windows. Double-click this file, or the "Context Notes" shortcut make-shortcut.bat makes.
+rem Starts Context Notes on Windows. Double-click this file, or the "Context Notes" shortcut scripts\make-shortcut.bat
+rem makes.
 rem Every start it checks this folder's .venv (make_venv.py --ready). If it's missing, on another Python or damaged,
 rem it sets it up first with the Python version in .python-version (make_venv.py --yes), offering to install that
 rem Python with winget when it isn't there. The old .venv is kept as .venv-<version>. Created 2026-10-24, modified
-rem 2026-10-30.
+rem 2026-12-11 (mends desktop shortcuts made before the other Windows scripts moved to scripts\).
 setlocal
 cd /d "%~dp0"
 set "CN_PIN="
@@ -33,6 +34,7 @@ echo All set. Starting Context Notes...
 echo.
 
 :start
+if not exist ".venv\shortcuts-checked" call :mend_shortcuts
 call ".venv\Scripts\activate.bat"
 rem Keep python.exe here, not pythonw.exe: the app needs a console.
 python app.py
@@ -50,6 +52,14 @@ echo.
 echo Press any key to close this window.
 pause >nul
 exit /b 1
+
+rem ---- once per .venv: an "Update Context Notes" shortcut made before 2026-12-11 points at update.bat in this
+rem folder, which moved to scripts\. Then make both shortcuts again. No shortcut on the desktop: nothing to do.
+:mend_shortcuts
+powershell -NoProfile -ExecutionPolicy Bypass -Command "try { $l = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Update Context Notes.lnk'; if (Test-Path $l) { $t = (New-Object -ComObject WScript.Shell).CreateShortcut($l).TargetPath; if ($t -and -not (Test-Path $t)) { exit 1 } } } catch { }; exit 0"
+if errorlevel 1 call "scripts\make-shortcut.bat" --no-pause
+type nul > ".venv\shortcuts-checked"
+exit /b 0
 
 rem ---- the Python that makes .venv: python.org's installer, its install manager, else the py launcher
 :find_python

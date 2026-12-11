@@ -1,14 +1,14 @@
 # Installs Context Notes on Windows, from nothing. In PowerShell (no administrator needed; Windows asks once to
 # allow switching long paths on):
 #
-#     irm https://raw.githubusercontent.com/alt229/context-notes/master/install.ps1 | iex
+#     irm https://raw.githubusercontent.com/alt229/context-notes/master/scripts/install.ps1 | iex
 #
 # It installs what's missing with winget (Git, Python as pinned in .python-version, ffmpeg, and after a yes VLC and
 # Claude Code), downloads Context Notes to %USERPROFILE%\context-notes (or updates it if it's there), switches
-# Windows' long paths on (long-paths.ps1, so videos with long names work; Windows asks once), puts the
+# Windows' long paths on (scripts\long-paths.ps1, so videos with long names work; Windows asks once), puts the
 # "Context Notes" and "Update Context Notes" shortcuts on the desktop, and starts the app, whose launcher
 # (context-notes.bat) makes the .venv. Run it again any time: it skips what's already there.
-# Run from inside a downloaded copy, it uses that folder instead. Created 2026-11-02.
+# Run from inside a downloaded copy, it uses that folder instead. Created 2026-11-02; moved to scripts\ 2026-12-11.
 
 $ErrorActionPreference = 'Stop'
 $Repo = 'https://github.com/alt229/context-notes.git'
@@ -71,8 +71,9 @@ if (-not (Found 'git' @("$env:ProgramFiles\Git\cmd\git.exe", "$env:LOCALAPPDATA\
     if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Stop-Install "Git didn't install. The lines above say why." }
 }
 
-if ($PSScriptRoot -and (Test-Path (Join-Path $PSScriptRoot 'app.py'))) {
-    $Folder = $PSScriptRoot
+$Here = if ($PSScriptRoot) { Split-Path $PSScriptRoot } else { $null }        # this file is in scripts\
+if ($Here -and (Test-Path (Join-Path $Here 'app.py'))) {
+    $Folder = $Here
     Say "Using the copy in $Folder"
 } else {
     $Folder = Join-Path $env:USERPROFILE 'context-notes'
@@ -125,14 +126,14 @@ if (-not (Found 'claude' $ClaudePlaces)) {
 
 # ---- Long paths: a video's working files are named after it twice over, so a long name passes Windows'
 # 260-character limit. long-paths.ps1 switches them on (Windows asks once to allow it), or says how to later.
-$LongPaths = Join-Path $Folder 'long-paths.ps1'
+$LongPaths = Join-Path $Folder 'scripts\long-paths.ps1'
 if (Test-Path $LongPaths) {
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $LongPaths
 }
 
 # ---- shortcuts, then start (context-notes.bat makes the .venv the first time)
 Write-Host ''
-& cmd /c "`"$Folder\make-shortcut.bat`" --no-pause"
+& cmd /c "`"$Folder\scripts\make-shortcut.bat`" --no-pause"
 Write-Host ''
 Say 'Installed. Starting Context Notes: the first start sets it up, which takes a few minutes.'
 Say 'Next time, double-click "Context Notes" on your desktop.'

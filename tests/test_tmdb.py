@@ -10,8 +10,8 @@ import pytest
 
 import tmdb
 
-GOOD_KEY = "0123456789abcdef0123456789abcdef"                       # the short API key: a query parameter
-GOOD_TOKEN = "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiJ4In0.c2lnbmF0dXJl"     # the Read Access Token: a Bearer header
+GOOD_KEY = "0123456789abcdef0123456789abcdef"                       # short API key: a query parameter  gitleaks:allow (fake)
+GOOD_TOKEN = "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiJ4In0.c2lnbmF0dXJl"     # Read Access Token: a Bearer header  gitleaks:allow (fake)
 
 
 @pytest.fixture

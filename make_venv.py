@@ -6,6 +6,7 @@ install requirements.txt into it. Run it with any Python 3 you have:
     python3 make_venv.py           (Windows: python make_venv.py)
     python3 make_venv.py --check   only say which Python it would use and what .venv is now; change nothing
     python3 make_venv.py --ready   exit 0 if .venv is ready to use (the pinned Python, numpy and Pillow), else 1
+    python3 make_venv.py --dev     also install requirements-dev.txt (pytest and ruff, for working on the project)
 
 It finds that version itself: Windows' py launcher (py -3.14), else python3.14 on the PATH, in Homebrew's folders or
 python.org's. It doesn't download Python: if the version isn't there, it says how to install it. A .venv made with
@@ -13,7 +14,7 @@ another version is renamed to .venv-<that version> (kept, not deleted) after you
 version just gets the requirements installed again. Speech recognition (faster-whisper) is installed as a step of
 its own, so a computer it has no build for (an Intel Mac on 3.14, say) still gets everything else.
 context-notes.bat (Windows) runs --ready before every start, and this with --yes when it isn't ready.
-Standard library only. Created 2026-10-30, modified 2026-10-30.
+Standard library only. Created 2026-10-30, modified 2026-12-11.
 """
 import argparse
 import os
@@ -122,11 +123,12 @@ def has_pip(python):
 
 
 def requirements(path=HERE / "requirements.txt"):
-    """(the rest, speech recognition): requirement lines without their comments."""
+    """(the rest, speech recognition): requirement lines without their comments, or pip options such as
+    requirements-dev.txt's "-r requirements.txt"."""
     rest, speech = [], []
     for line in Path(path).read_text(encoding="utf-8").splitlines():
         spec = re.sub(r"\s+#.*$", "", line).strip()
-        if spec and not spec.startswith("#"):
+        if spec and not spec.startswith(("#", "-")):
             (speech if spec.lower().startswith(SPEECH) else rest).append(spec)
     return rest, speech
 
@@ -175,6 +177,8 @@ def main(argv=None):
     ap.add_argument("--yes", action="store_true", help="rename a .venv on another version without asking")
     ap.add_argument("--ready", action="store_true",
                     help="only check: exit 0 if .venv is on the pinned Python and has numpy and Pillow, else 1")
+    ap.add_argument("--dev", action="store_true",
+                    help="also install requirements-dev.txt (pytest and ruff, for working on the project)")
     a = ap.parse_args(argv)
     venv = HERE / ".venv"
     pin = pythonpin.pinned()
@@ -231,8 +235,10 @@ def main(argv=None):
         print(f"\nSpeech recognition (faster-whisper) isn't installed: it has no build for Python {v} on this "
               "computer yet. Everything else is. It's only needed to write subtitles from the soundtrack and to "
               "re-time or check them by ear.")
+    if a.dev and run([vpy, "-m", "pip", "install", *requirements(HERE / "requirements-dev.txt")[0]]) != 0:
+        sys.exit("Installing the development tools failed (see above). Everything else is installed.")
     activate = r".venv\Scripts\Activate.ps1" if os.name == "nt" else "source .venv/bin/activate"
-    start = "double-click context-notes.bat (or make-shortcut.bat once, for a desktop shortcut)" if os.name == "nt" \
+    start = "double-click context-notes.bat (or scripts\\make-shortcut.bat once, for a desktop shortcut)" if os.name == "nt" \
         else f"{pythonpin.PYTHON} app.py"
     print(f"\nDone. In a new window: cd to this folder, then {activate}. To start the app: {start}.")
     return 0
