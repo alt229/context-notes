@@ -207,7 +207,8 @@ def test_on_this_computer_the_settings_can_all_be_changed(hosted, monkeypatch):
 
 def test_the_page_hides_what_another_device_cant_change():
     page = app.page()
-    for control in ('<label class="field local-only"><span>Where Claude Code is</span>', 'local-only" id="c_save"',
+    for control in ('<label class="field local-only"><span>Where Claude Code is</span>',
+                    '<label class="check local-only"><input type="checkbox" id="d_at_once">',
                     'local-only" id="d_reset"', 'local-only" id="saveCreditBtn"',
                     '<label class="check local-only"><input type="checkbox" id="d_yes_to_all">',
                     '<label class="choice local-only"><input type="radio" name="d_route" value="api">'):

@@ -1,7 +1,14 @@
 // ---------------------------------------------------------------- start
 for (const d of document.querySelectorAll("dialog")) {
-  d.querySelector("[data-close]").addEventListener("click", () => d.close());
+  d.querySelector("[data-close]").addEventListener("click", () => { if (d.id !== "settings" || leaveSettings()) d.close(); });
 }
+$("settings").addEventListener("cancel", (e) => { if (!leaveSettings()) e.preventDefault(); });   // Esc
+for (const kind of ["input", "change"]) {
+  $("settings").addEventListener(kind, (e) => {
+    if ((e.target.id || "").startsWith("d_") || e.target.name === "d_route") settingsDirty = true;
+  });
+}
+$("s_save").addEventListener("click", saveSettings);
 $("settingsBtn").addEventListener("click", async () => { await reloadInfo(); $("settings").showModal(); });
 $("bannerKeyBtn").addEventListener("click", async () => {
   await reloadInfo();
@@ -28,7 +35,6 @@ $("backupsGo").addEventListener("click", backupsGo);
 $("redoGo").addEventListener("click", redoGo);
 $("rebuildGo").addEventListener("click", rebuildGo);
 $("rebuildNo").addEventListener("click", () => $("rebuild").close());
-$("d_save").addEventListener("click", saveDefaults);
 $("d_offline").addEventListener("change", () => {
   $("d_download_subs").disabled = $("d_offline").checked;
   $("d_replace_bad_subs").disabled = $("d_offline").checked || !$("d_check_subs").checked;
@@ -36,7 +42,6 @@ $("d_offline").addEventListener("change", () => {
 $("d_check_subs").addEventListener("change", () => {
   $("d_replace_bad_subs").disabled = $("d_offline").checked || !$("d_check_subs").checked;
 });
-$("c_save").addEventListener("click", saveClaude);
 $("claudeCheckBtn").addEventListener("click", checkClaude);
 $("claudeLoginBtn").addEventListener("click", startClaudeLogin);
 $("claudeLoginDone").addEventListener("click", finishClaudeLogin);

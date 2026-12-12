@@ -7,6 +7,15 @@ All notable changes to this project are recorded here. The format follows
 ## [0.2.0] - 2026-12-11
 
 ### Added
+- **The 5-hour stop can be changed** (2026-12-11). It was fixed at 90% of the plan's 5-hour session; now it's
+  `--session-stop-at PERCENT` (default 90; 100 leaves it to the plan's own limit) and a setting. In Settings, Claude,
+  and in the run options, the plan's limits are two boxes: "The 5-hour session" (Stop at, and "Then wait for it to
+  reset") above "The week" (Stop at; never waited out). Before, the weekly figure sat above the 5-hour checkbox and
+  read as if they went together.
+- **Settings has one Save** (2026-12-11), at the foot of the dialog, for the Claude section and the defaults together.
+  Before, each section had its own Save, and saving one quietly undid changes not yet saved in the other (a ticked
+  "Work on several videos at once" went back to off). Changes now stay until saved; closing Settings with unsaved
+  changes asks first. The API key, credit, OpenSubtitles and TMDB keep their own buttons.
 - **Several videos at once** (2026-12-01), for runs that ask nothing: the app's queue, and `context_notes.py` on a
   folder with `--yes`. Settings, Claude: "Work on several videos at once" (off; 3 when turned on, 10 at most), or
   `--at-once N`. Each video is a run of its own, so the parts of one video still go in order and each video picks up

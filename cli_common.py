@@ -53,7 +53,7 @@ def dollars_arg(text):
 
 
 def week_arg(text):
-    """--week-stop-at: a percentage from 1 to 100, with or without a % sign."""
+    """--week-stop-at and --session-stop-at: a percentage from 1 to 100, with or without a % sign."""
     try:
         value = float(str(text).strip().rstrip("%"))
     except ValueError:
@@ -99,9 +99,13 @@ def add_claude_args(group, model_default, effort_default, show_key_file=False):
                        help="on the plan: stop starting requests once its weekly limit is this full, so Claude is "
                             "still there for other things (what's written is kept). 100: only the plan's own limit "
                             "(default: from Settings, 90 unless changed)")
+    group.add_argument("--session-stop-at", type=week_arg, default=None, metavar="PERCENT",
+                       help="on the plan: stop starting requests once its 5-hour session is this full (what's "
+                            "written is kept), or wait for it to reset with --wait-for-reset. 100: only the plan's "
+                            "own limit (default: from Settings, 90 unless changed)")
     group.add_argument("--wait-for-reset", action=argparse.BooleanOptionalAction, default=None,
-                       help="on the plan: when the 5-hour session is 90%% used, wait for it to reset and carry on, "
-                            "instead of stopping (default: from Settings, off unless changed)")
+                       help="on the plan: when the 5-hour session reaches its stop (--session-stop-at), wait for it "
+                            "to reset and carry on, instead of stopping (default: from Settings, off unless changed)")
     group.add_argument("--model", default=None, help=f"Claude model (default: {model_default})")
     group.add_argument("--effort", choices=EFFORTS, default=None,
                        help=f"the model's effort setting (default: {effort_default}; left out for Haiku 4.5, which "
@@ -122,10 +126,12 @@ def settle_route(opts):
         opts.api_fallback = defaults["api_fallback"]
     if getattr(opts, "week_stop_at", None) is None:
         opts.week_stop_at = defaults["week_stop_at"]
+    if getattr(opts, "session_stop_at", None) is None:
+        opts.session_stop_at = defaults["session_stop_at"]
     if getattr(opts, "wait_for_reset", None) is None:
         opts.wait_for_reset = defaults["wait_for_reset"]
     import usage
-    usage.set_plan_limits(opts.week_stop_at, opts.wait_for_reset)
+    usage.set_plan_limits(opts.week_stop_at, opts.wait_for_reset, opts.session_stop_at)
     return opts
 
 
@@ -141,6 +147,8 @@ def claude_args(opts):
         out += ["--api-fallback", f"{opts.api_fallback:g}"]
     if getattr(opts, "week_stop_at", None) is not None:
         out += ["--week-stop-at", f"{opts.week_stop_at:g}"]
+    if getattr(opts, "session_stop_at", None) is not None:
+        out += ["--session-stop-at", f"{opts.session_stop_at:g}"]
     if getattr(opts, "wait_for_reset", None) is not None:
         out.append("--wait-for-reset" if opts.wait_for_reset else "--no-wait-for-reset")
     return out

@@ -30,7 +30,8 @@ BUILT_IN = {
     "api_fallback": False,                # when the plan runs out (or Claude Code can't be used): carry on with API
     "api_fallback_usd": 5.0,              # credits, up to this much a run. Off: ask (or stop, with nobody to ask)
     "week_stop_at": 90,                   # on the plan: stop starting requests at this much of its weekly limit (100: off)
-    "wait_for_reset": False,              # on the plan: wait for a full 5-hour session to reset instead of stopping
+    "session_stop_at": 90,                # on the plan: stop starting requests at this much of its 5-hour session
+    "wait_for_reset": False,              # on the plan: then wait for the 5-hour session to reset instead of stopping
     "pace_minutes": 0,                    # several videos: start each one at least this long after the last (0: off)
     "at_once": False,                     # runs that ask nothing (the queue, --yes): work on several videos at once
     "at_once_videos": 3,                  # ...this many (2 to AT_ONCE_MAX), when at_once is on
@@ -61,6 +62,7 @@ KEYS = {
     "api_fallback": ("bool", None),
     "api_fallback_usd": ("number", (0.01, 1000)),
     "week_stop_at": ("number", (1, 100)),
+    "session_stop_at": ("number", (1, 100)),
     "wait_for_reset": ("bool", None),
     "pace_minutes": ("number", (0, 1440)),
     "at_once": ("bool", None),
@@ -190,10 +192,12 @@ def route_defaults():
     """Where the notes are written when --route and --api-fallback are left out: the route ("plan" or "api"), and the
     dollars of API credit a run may use when the plan runs out (0: ask, or stop when nobody can be asked). Kept out
     of cli_defaults() because an --api-url given by hand (the tests' fake API) means the API: cli_common decides.
-    Also the plan's limits a run keeps to: the weekly stop (percent) and whether a full 5-hour session is waited out."""
+    Also the plan's limits a run keeps to: the 5-hour and weekly stops (percent) and whether a full 5-hour session is
+    waited out."""
     s = effective()
     return {"route": s["route"], "api_fallback": float(s["api_fallback_usd"]) if s["api_fallback"] else 0.0,
-            "week_stop_at": float(s["week_stop_at"]), "wait_for_reset": s["wait_for_reset"]}
+            "week_stop_at": float(s["week_stop_at"]), "session_stop_at": float(s["session_stop_at"]),
+            "wait_for_reset": s["wait_for_reset"]}
 
 
 def look_defaults():

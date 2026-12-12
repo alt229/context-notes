@@ -34,7 +34,7 @@
         <input id="d_claude_path" type="text" placeholder="Empty: the PATH and the usual install folders"
           aria-label="The path of the claude program, if it isn't found by itself"></label>
       <label class="check local-only"><input type="checkbox" id="d_api_fallback"><span>Use API credits when the plan runs out<small>When
-        the plan's 5-hour session is 90% used, its limit is reached, or Claude Code can't be used. Off: you're asked
+        the plan's 5-hour session reaches its stop (below) and isn't waited out, its limit is reached, or Claude Code can't be used. Off: you're asked
         first, and a run nobody is watching stops (what's written is kept, and the next run picks up).</small></span></label>
       <div class="field local-only" id="d_fallbackField">
         <span>Up to</span>
@@ -42,15 +42,21 @@
           aria-label="The most API credit a run may use, in dollars"><span>a run</span></div>
         <small>A run is one press of Write the notes: every film and step in it.</small>
       </div>
-      <div class="field local-only">
-        <span>Stop at</span>
-        <div class="inline"><input id="d_week_stop_at" type="text" inputmode="decimal" placeholder="90"
-          aria-label="Stop at this percentage of the plan's weekly limit"><span>% of the plan's weekly limit</span></div>
-        <small>So Claude is still there for other things this week. What's written is kept; the next run picks up.
-          100: only the plan's own limit.</small>
-      </div>
-      <label class="check local-only"><input type="checkbox" id="d_wait_for_reset"><span>Wait for the 5-hour session to reset<small>When
-        it's 90% used, wait until it resets and carry on, instead of stopping. Never waits out the week.</small></span></label>
+      <fieldset class="box local-only">
+        <legend>The 5-hour session</legend>
+        <div class="inline"><span>Stop at</span><input id="d_session_stop_at" type="text" inputmode="decimal"
+          placeholder="90" aria-label="Stop at this percentage of the plan's 5-hour session"><span>% used</span></div>
+        <label class="check"><input type="checkbox" id="d_wait_for_reset"><span>Then wait for it to reset and carry
+          on<small>Instead of stopping. Off: the run stops there (or moves to API credits, if that's on above).
+          What's written is kept; the next run picks up. 100: only the plan's own limit.</small></span></label>
+      </fieldset>
+      <fieldset class="box local-only">
+        <legend>The week</legend>
+        <div class="inline"><span>Stop at</span><input id="d_week_stop_at" type="text" inputmode="decimal"
+          placeholder="90" aria-label="Stop at this percentage of the plan's weekly limit"><span>% used</span></div>
+        <small>So Claude is still there for other things this week. The week is never waited out: the run stops
+          (what's written is kept). 100: only the plan's own limit.</small>
+      </fieldset>
       <div class="field local-only">
         <span>Several videos</span>
         <div class="inline"><span>Start one every</span><input id="d_pace_minutes" type="text" inputmode="decimal"
@@ -65,12 +71,11 @@
         <div class="inline"><input id="d_at_once_videos" type="text" inputmode="numeric" placeholder="3"
           aria-label="How many videos to work on at once, from 2 to 10"><span>videos at once (2 to 10)</span></div>
         <small><strong>This uses up your Claude plan (or API credits) that many times as fast.</strong> The stops are
-          less exact too: when a limit is reached (90% of a 5-hour session, the weekly stop), the requests already
+          less exact too: when a limit is reached (the 5-hour or weekly stop), the requests already
           sent for the other videos still finish, so a run can go past it. Each video also does its own work on this
           computer (speech recognition, frames) at the same time, which a slower computer will feel.</small>
       </div>
       <div class="row">
-        <button type="button" class="btn primary local-only" id="c_save">Save</button>
         <button type="button" class="btn" id="claudeCheckBtn">Check Claude Code again</button>
       </div>
       <p class="msg" id="c_msg" role="status"></p>
@@ -119,7 +124,6 @@
         sending to Claude (that's the next box), using API credits, or deleting anything.</small></span></label>
       <label class="check local-only"><input type="checkbox" id="d_autosend"><span>Send automatically 10 seconds after showing the cost<small>Untick to be asked each time instead. With this on, the notes go to Claude after 10 seconds unless you press Don't send (on API credits, they're billed to your account). You always see the cost first. It never answers the question about moving to API credits.</small></span></label>
       <div class="row">
-        <button type="button" class="btn primary" id="d_save">Save defaults</button>
         <button type="button" class="btn local-only" id="d_reset">Reset to built-in</button>
       </div>
       <p class="msg" id="d_msg" role="status"></p>
@@ -207,6 +211,10 @@
       <p id="versionText"></p>
       <p id="aboutText"></p>
     </section>
+  </div>
+  <div class="dfoot settingsfoot">
+    <p class="msg" id="s_msg" role="status"></p>
+    <button type="button" class="btn primary" id="s_save">Save</button>
   </div>
 </dialog>
 

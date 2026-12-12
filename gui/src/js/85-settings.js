@@ -47,7 +47,7 @@ async function reloadInfo() {
   if (r.error) { note("left", "Problem", r.error); return false; }
   info = r;
   renderSettings();
-  renderDefaults();
+  if (!settingsDirty) renderDefaults();                     // never over changes that aren't saved yet
   return true;
 }
 function msg(id, text, ok) {

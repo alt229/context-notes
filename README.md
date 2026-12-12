@@ -744,7 +744,9 @@ below), the plan's limit is reached, or Claude Code isn't installed or signed in
 - `--week-stop-at 90` (the default): stop starting requests once the plan's weekly limit is 90% used, so Claude is
   still there for other things until the week resets. What's written is kept; a folder run ends there rather than
   doing each remaining video's local work only to stop. `100` leaves it to the plan's own limit.
-- `--wait-for-reset`: when the 5-hour session reaches 90% (or the plan says its session limit came first), wait
+- `--session-stop-at 90` (the default): stop starting requests once the plan's 5-hour session is 90% used. What's
+  written is kept, and the next run picks up. `100` leaves it to the plan's own limit.
+- `--wait-for-reset`: when the 5-hour session reaches its stop (or the plan says its session limit came first), wait
   until the session resets (a minute after its reset time) and carry on, instead of stopping. For long runs nobody
   is watching. Ctrl-C or Cancel stops the wait, keeping what's written. The week is never waited out.
 - `--pace 60` (`context_notes.py`, several videos): start each video that needs Claude at least 60 minutes after the

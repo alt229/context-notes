@@ -535,8 +535,8 @@ def at_once_warning(count, opts):
     api = opts.route == "api" or opts.api_fallback > 0
     return (f"Working on up to {count} videos at once (--at-once, or Settings, Claude). This uses up your "
             f"{'API credits' if opts.route == 'api' else 'Claude plan' + (' (and then API credits)' if api else '')} "
-            f"about {count} times as fast, and the stops are less exact: when a limit is reached (90% of a 5-hour "
-            f"session, the weekly stop{', the API credit allowed' if api else ''}), the requests already sent for "
+            f"about {count} times as fast, and the stops are less exact: when a limit is reached (the 5-hour "
+            f"stop, the weekly stop{', the API credit allowed' if api else ''}), the requests already sent for "
             f"the other videos still finish, so it can go past it.")
 
 

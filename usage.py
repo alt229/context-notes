@@ -418,7 +418,8 @@ def session(now=None):
 
 
 # ---------------------------------------------------------------- what a /notes part costs the session
-PAUSE_DEFAULT = 90.0                                # /notes stops starting parts at this much of the 5-hour session
+PAUSE_DEFAULT = 90.0      # /notes, and runs unless --session-stop-at or Settings say otherwise, stop starting
+                          # parts at this much of the 5-hour session
 
 
 def parts_path():
@@ -435,10 +436,14 @@ def _five():
     return w if w and w["percent"] is not None else None
 
 
-def session_full(stop_at=PAUSE_DEFAULT):
-    """A reason to stop starting parts on the plan, or None: the 5-hour session at `stop_at`% or more. An old reading
-    still counts while its window hasn't reset, because use only goes up within a window; with no reading at all
-    (Claude Code hasn't been open here), it can't tell, and the run goes on until Claude Code itself says stop."""
+def session_full(stop_at=None):
+    """A reason to stop starting parts on the plan, or None: the 5-hour session at `stop_at`% or more (this run's
+    5-hour stop when not given; 100 leaves it to the plan's own limit). An old reading still counts while its window
+    hasn't reset, because use only goes up within a window; with no reading at all (Claude Code hasn't been open
+    here), it can't tell, and the run goes on until Claude Code itself says stop."""
+    stop_at = _limits["session_stop_at"] if stop_at is None else stop_at
+    if stop_at >= 100:
+        return None
     w = _five()
     if w is None or w["percent"] < stop_at:
         return None
@@ -448,14 +453,16 @@ def session_full(stop_at=PAUSE_DEFAULT):
 
 # ---------------------------------------------------------------- the plan's limits a run keeps to (2026-11-04)
 WEEK_STOP_DEFAULT = 90.0       # stop starting requests at this much of the plan's weekly limit (100: only the plan's own)
-_limits = {"week_stop_at": WEEK_STOP_DEFAULT, "wait_for_reset": False}
+_limits = {"week_stop_at": WEEK_STOP_DEFAULT, "wait_for_reset": False, "session_stop_at": PAUSE_DEFAULT}
 
 
-def set_plan_limits(week_stop_at=None, wait_for_reset=None):
-    """This run's limits (cli_common.settle_route sets them from the flags, else Settings): the weekly stop, in percent,
-    and whether a full 5-hour session is waited out instead of stopping the run."""
+def set_plan_limits(week_stop_at=None, wait_for_reset=None, session_stop_at=None):
+    """This run's limits (cli_common.settle_route sets them from the flags, else Settings): the weekly stop and the
+    5-hour stop, in percent, and whether a full 5-hour session is waited out instead of stopping the run."""
     if week_stop_at is not None:
         _limits["week_stop_at"] = float(week_stop_at)
+    if session_stop_at is not None:
+        _limits["session_stop_at"] = float(session_stop_at)
     if wait_for_reset is not None:
         _limits["wait_for_reset"] = bool(wait_for_reset)
 

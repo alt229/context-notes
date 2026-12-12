@@ -594,15 +594,21 @@ def fallback_args(o):
 
 
 def limits_args(o):
-    """The plan's weekly stop, waiting out a full 5-hour session, and --pace, from the run form (this run only). Each
-    is left out when the page doesn't send it, so Settings decides."""
+    """The plan's 5-hour and weekly stops, waiting out a full 5-hour session, and --pace, from the run form (this run
+    only). Each is left out when the page doesn't send it, so Settings decides."""
     args = []
+    session = str(o.get("session_stop_at") if o.get("session_stop_at") is not None else "").strip()
+    if session:
+        try:
+            args += ["--session-stop-at", f"{cli_common.week_arg(session):g}"]
+        except argparse.ArgumentTypeError:
+            raise BadRequest("5-hour session, Stop at: a percentage from 1 to 100, like 90.") from None
     week = str(o.get("week_stop_at") if o.get("week_stop_at") is not None else "").strip()
     if week:
         try:
             args += ["--week-stop-at", f"{cli_common.week_arg(week):g}"]
         except argparse.ArgumentTypeError:
-            raise BadRequest("Stop at: a percentage of the plan's weekly limit from 1 to 100, like 90.") from None
+            raise BadRequest("The week, Stop at: a percentage of the plan's weekly limit from 1 to 100, like 90.") from None
     if "wait_for_reset" in o:
         args.append("--wait-for-reset" if o.get("wait_for_reset") else "--no-wait-for-reset")
     pace = str(o.get("pace_minutes") if o.get("pace_minutes") is not None else "").strip()
@@ -1365,7 +1371,8 @@ REMOTE_SETTINGS = frozenset({"audience", "notes_language", "seconds_per_word", "
                              "remember_start_folder"})
 SETTING_NAMES = {"claude_path": "Where Claude Code is", "route": "Plan or API credits",
                  "api_fallback": "Use API credits when the plan runs out", "api_fallback_usd": "The API credit a run may use",
-                 "week_stop_at": "The weekly stop", "wait_for_reset": "Wait for the 5-hour session to reset",
+                 "week_stop_at": "The weekly stop", "session_stop_at": "The 5-hour stop",
+                 "wait_for_reset": "Wait for the 5-hour session to reset",
                  "pace_minutes": "Start one every N minutes", "at_once": "Work on several videos at once",
                  "at_once_videos": "How many videos at once", "quality": "Model", "effort": "Thinking effort",
                  "frames": "Look at more frames", "download_subs": "Always download subtitles",

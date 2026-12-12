@@ -1,5 +1,6 @@
-"""The plan's limits a run keeps to (2026-11-04): the weekly stop (--week-stop-at), waiting out a full 5-hour
-session (--wait-for-reset), and --pace between videos. No network, no real Claude Code."""
+"""The plan's limits a run keeps to (2026-11-04): the weekly stop (--week-stop-at), the 5-hour stop
+(--session-stop-at, 2026-12-11), waiting out a full 5-hour session (--wait-for-reset), and --pace between videos.
+No network, no real Claude Code."""
 import argparse
 import time
 from types import SimpleNamespace
@@ -55,6 +56,33 @@ def test_settings_set_the_weekly_stop(tmp_path, home, fake_claude):
     settings.save({"week_stop_at": 100})
     r = plan_generate(tmp_path)
     assert r.returncode == 0 and claude_calls(fake_claude)
+
+
+# ---------------------------------------------------------------- the 5-hour stop (2026-12-11)
+def test_the_5_hour_stop_can_be_moved_and_100_leaves_it_to_the_plan():
+    reading(five=85)
+    assert usage.session_full() is None                  # the built-in 90
+    usage.set_plan_limits(session_stop_at=80)
+    assert "5-hour session is 85% used" in usage.session_full()
+    assert usage.session_full(90) is None                # an explicit figure still wins (/notes passes its own)
+    reading(five=99)
+    usage.set_plan_limits(session_stop_at=100)
+    assert usage.session_full() is None
+
+
+def test_a_run_stops_at_the_5_hour_stop_and_goes_on_below_it(tmp_path, home, fake_claude):
+    reading(five=85)
+    r = plan_generate(tmp_path, "--session-stop-at", "80")
+    assert r.returncode == 1 and "5-hour session is 85% used" in r.stderr and not claude_calls(fake_claude)
+    r = plan_generate(tmp_path)
+    assert r.returncode == 0 and claude_calls(fake_claude)
+
+
+def test_settings_set_the_5_hour_stop(tmp_path, home, fake_claude):
+    reading(five=85)
+    settings.save({"session_stop_at": 80})
+    r = plan_generate(tmp_path)
+    assert r.returncode == 1 and "5-hour session is 85% used" in r.stderr and not claude_calls(fake_claude)
 
 
 # ---------------------------------------------------------------- waiting out a full 5-hour session
@@ -129,13 +157,14 @@ def test_the_wait_itself_ends_on_time_and_tells_the_app(capsys, monkeypatch):
 
 # ---------------------------------------------------------------- the options
 def test_the_options_come_from_settings_and_pass_on_to_each_step():
-    settings.save({"week_stop_at": 75, "wait_for_reset": True})
+    settings.save({"week_stop_at": 75, "session_stop_at": 85, "wait_for_reset": True})
     opts = cli_common.settle_route(argparse.Namespace(route=None, api_fallback=None, week_stop_at=None,
-                                                      wait_for_reset=None, api_url=None))
-    assert opts.week_stop_at == 75 and opts.wait_for_reset is True
-    assert usage._limits == {"week_stop_at": 75, "wait_for_reset": True}
+                                                      session_stop_at=None, wait_for_reset=None, api_url=None))
+    assert opts.week_stop_at == 75 and opts.session_stop_at == 85 and opts.wait_for_reset is True
+    assert usage._limits == {"week_stop_at": 75, "session_stop_at": 85, "wait_for_reset": True}
     args = cli_common.claude_args(opts)
     assert args[args.index("--week-stop-at") + 1] == "75" and "--wait-for-reset" in args
+    assert args[args.index("--session-stop-at") + 1] == "85"
     opts.wait_for_reset = False
     assert "--no-wait-for-reset" in cli_common.claude_args(opts)
 
@@ -154,8 +183,12 @@ def test_the_app_passes_the_run_forms_choices_on():
     assert app.limits_args({"week_stop_at": "80", "wait_for_reset": True, "pace_minutes": "60"}) == [
         "--week-stop-at", "80", "--wait-for-reset", "--pace", "60"]
     assert app.limits_args({"week_stop_at": "", "wait_for_reset": False, "pace_minutes": ""}) == ["--no-wait-for-reset"]
+    assert app.limits_args({"session_stop_at": "85%"}) == ["--session-stop-at", "85"]
+    assert app.limits_args({"session_stop_at": ""}) == []
     with pytest.raises(app.BadRequest):
         app.limits_args({"week_stop_at": "150"})
+    with pytest.raises(app.BadRequest):
+        app.limits_args({"session_stop_at": "0"})
     with pytest.raises(app.BadRequest):
         app.limits_args({"pace_minutes": "-5"})
 

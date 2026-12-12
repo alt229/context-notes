@@ -29,7 +29,11 @@ legend { font-weight: 650; padding: 0; margin-bottom: 4px; }
 .field select, .field input:not([type=checkbox]):not([type=radio]) { width: 100%; }
 .check.spaced { margin: 0 0 14px; }
 .inline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-#limit, #spw, #opacity, #api_fallback_usd, #d_api_fallback_usd { width: 5.5em; }
+#limit, #spw, #opacity, #api_fallback_usd, #d_api_fallback_usd,
+#session_stop_at, #week_stop_at, #d_session_stop_at, #d_week_stop_at { width: 5.5em; }
+fieldset.box { border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px 12px; margin: 12px 0 14px; }
+fieldset.box legend { padding: 0 4px; margin-bottom: 0; }
+fieldset.box > small { display: block; color: var(--muted); font-size: 14px; margin-top: 6px; }
 .field[hidden] { display: none; }
 details.more summary { cursor: pointer; font-weight: 600; margin: 2px 0 12px; }
 .runrow { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }

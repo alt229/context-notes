@@ -5,12 +5,11 @@ Created 2026-10-27, modified 2026-11-04.
 
 - Sender: where the requests go. On the "plan" route (the default) each one goes through Claude Code on your Claude
   plan (claude_code.py), with no API credits; on the "api" route, to the API (claude_api.py). When the plan can't go
-  on (Claude Code missing or signed out, the plan's usage limit, the 5-hour session at 90%, or the weekly limit at
-  --week-stop-at), the run moves to API
-  credits only if that's allowed: up to --api-fallback dollars for the run (Settings: "Use API credits when the plan
-  runs out"), or after a yes to the question that shows what the rest would cost. With nobody to ask (--yes, no
-  terminal) and no allowance, it stops, keeping what was written. With --wait-for-reset, a full 5-hour session is
-  waited out instead (never the week).
+  on (Claude Code missing or signed out, the plan's usage limit, the 5-hour session at --session-stop-at, or the
+  weekly limit at --week-stop-at), the run moves to API credits only if that's allowed: up to --api-fallback dollars
+  for the run (Settings: "Use API credits when the plan runs out"), or after a yes to the question that shows what the
+  rest would cost. With nobody to ask (--yes, no terminal) and no allowance, it stops, keeping what was written. With
+  --wait-for-reset, a full 5-hour session is waited out instead (never the week).
 - estimate(): after a step's "Plan:" line, the credit note and the estimate the app is told.
 - confirm(): ask before anything is sent (or stop, when nobody can be asked and --yes wasn't given).
 - send_parts(): send the parts one at a time. Before each, check the credit (usage.guard); after each, the step
@@ -235,8 +234,8 @@ class Sender:
         return True
 
     def plan_stop(self):
-        """Before a request on the plan: why it mustn't go (the weekly stop, or the 5-hour session at 90% when it
-        isn't waited out), or None."""
+        """Before a request on the plan: why it mustn't go (the weekly stop, or the 5-hour session at its stop when
+        it isn't waited out), or None."""
         week = usage.week_full()
         if week:
             return week + " Stopping before the plan's weekly limit."
@@ -265,7 +264,7 @@ class Sender:
                 said = str(e)                        # only the plan's usage limit is waited out, not a sign-in problem
                 limit = claude_code.LIMIT_RE.search(said) and not claude_code.NOT_LIMIT_RE.search(said)
                 if limit and not waited and self.wait_for_session(said):
-                    waited = True                    # the session's limit came before 90% was seen: try once more
+                    waited = True                    # the session's limit came before its stop was seen: try once more
                     continue
                 self.leave_plan(str(e), left)
         self.within_allowance()

@@ -121,9 +121,10 @@ A run waiting before it carries on: `--pace` between videos, or a full 5-hour se
 session is 91% used, and resets 3:50 PM. Waiting until 3:51 PM (in 42 min)."}`. `step` is `null` for `--pace`.
 When the wait is over, the same event with `until` and `reason` `null`. Cancel works while it waits.
 
-The run form's `/api/run` takes `week_stop_at` (percent; `--week-stop-at`), `wait_for_reset` (true/false) and
-`pace_minutes` (`--pace`); each left out (or empty) means Settings decides. Settings keeps `week_stop_at` (1 to 100,
-default 90), `wait_for_reset` (default false) and `pace_minutes` (0 to 1440, default 0).
+The run form's `/api/run` takes `session_stop_at` (percent; `--session-stop-at`), `week_stop_at` (percent;
+`--week-stop-at`), `wait_for_reset` (true/false) and `pace_minutes` (`--pace`); each left out (or empty) means
+Settings decides. Settings keeps `session_stop_at` and `week_stop_at` (1 to 100, default 90), `wait_for_reset`
+(default false) and `pace_minutes` (0 to 1440, default 0).
 
 **Several videos at once.** Settings also keeps `at_once` (default false) and `at_once_videos` (a whole number from 2
 to 10, default 3); the run form has no field for them. They only apply to a run that asks nothing (`--queued`, or

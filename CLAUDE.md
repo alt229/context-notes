@@ -115,7 +115,8 @@ this folder (this folder is a public repository).
     when the 5-hour window is that full; `--note-parts start|end` brackets a part and records the percentage it moved
     in `parts.jsonl` only when the window is the same and the figure moved; `--parts-estimate N` uses the median.
   - **The plan's limits a run keeps to** (2026-11-04, after Behind the Scenes on IT Crowd took 1.5-2% of the
-    week per episode): `--week-stop-at` (default 90; `usage.week_full`), `--wait-for-reset` (a full 5-hour session is
+    week per episode): `--week-stop-at` (default 90; `usage.week_full`), `--session-stop-at`
+    (default 90; `usage.session_full`; the page shows the two as boxes, 5-hour above week), `--wait-for-reset` (a full 5-hour session is
     waited out, `Sender.wait_for_session`; never the week), and `--pace` between videos (`context_notes.pace`).
     `cli_common.settle_route` reads them from Settings and hands the first two to `usage.set_plan_limits`;
     `claude_args` passes them to each step. A folder run ends when the plan stops a video (`plan_stopped`).

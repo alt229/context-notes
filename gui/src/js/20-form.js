@@ -16,7 +16,8 @@ function options() {
     effort: $("effort").value, seconds_per_word: $("spw").value.trim(), note_background: $("note_background").value,
     box_opacity: $("note_background").value === "see-through" ? $("opacity").value.trim() : "",
     ...(onPlan() ? { api_fallback: $("api_fallback").checked, api_fallback_usd: $("api_fallback_usd").value.trim(),
-                     week_stop_at: $("week_stop_at").value.trim(), wait_for_reset: $("wait_for_reset").checked } : {}),
+                     week_stop_at: $("week_stop_at").value.trim(), session_stop_at: $("session_stop_at").value.trim(),
+                     wait_for_reset: $("wait_for_reset").checked } : {}),
     pace_minutes: $("pace_minutes").value.trim(),
   };
 }
@@ -40,6 +41,7 @@ function applySettings() {
   $("api_fallback").checked = s.api_fallback;
   $("api_fallback_usd").value = Number(s.api_fallback_usd).toFixed(2);
   $("week_stop_at").value = String(s.week_stop_at);
+  $("session_stop_at").value = String(s.session_stop_at);
   $("wait_for_reset").checked = s.wait_for_reset;
   $("pace_minutes").value = s.pace_minutes ? String(s.pace_minutes) : "";
   showFallback();
@@ -73,6 +75,7 @@ function renderDefaults() {
   $("d_api_fallback_usd").value = Number(s.api_fallback_usd).toFixed(2);
   $("d_api_fallback_usd").disabled = !s.api_fallback;
   $("d_week_stop_at").value = String(s.week_stop_at);
+  $("d_session_stop_at").value = String(s.session_stop_at);
   $("d_wait_for_reset").checked = s.wait_for_reset;
   $("d_pace_minutes").value = String(s.pace_minutes);
   $("d_at_once").checked = s.at_once;
@@ -102,15 +105,20 @@ function renderDefaults() {
   $("d_yes_to_all").checked = s.yes_to_all;
   $("d_autosend").checked = s.autosend;
   settingsMsg("", true);
+  msg("s_msg", "");
+  settingsDirty = false;
 }
 // A number that isn't one is sent as typed, so the app refuses it with a message instead of saving an empty value.
 function numberOrText(text) {
   const n = Number(text);
   return Number.isFinite(n) ? n : text;
 }
-async function saveDefaults() {
+// Settings has one Save, for the Claude section and the defaults together (2026-12-11: a Save per section undid
+// unsaved changes in the other one). Changes are kept until saved, or until Settings is closed with "don't save".
+let settingsDirty = false;
+function defaultsBody() {
   const spw = $("d_spw").value.trim();
-  const body = {
+  return {
     quality: $("d_quality").value, effort: $("d_effort").value, audience: $("d_audience").value.trim(),
     notes_language: $("d_notes_language").value.trim(), seconds_per_word: spw === "" ? null : numberOrText(spw),
     note_background: $("d_background").value, note_opacity: numberOrText($("d_opacity").value.trim()),
@@ -120,35 +128,48 @@ async function saveDefaults() {
     autosend: $("d_autosend").checked, bts_spoilers: $("d_bts_spoilers").value,
     check_subs: $("d_check_subs").checked, replace_bad_subs: $("d_replace_bad_subs").checked,
   };
-  const r = await api("/api/settings", body);
-  if (r.error) return settingsMsg(r.error, false);
-  info.settings = r.settings;
-  renderDefaults();
-  applySettings();
-  settingsMsg("Saved. The app and the Terminal scripts use these from now on.", true);
 }
-async function saveClaude() {
+// The Claude section's boxes, or { error } when one doesn't look right.
+function claudeBody() {
   const usd = Number($("d_api_fallback_usd").value.trim().replace(/^\$/, "").replace(",", ""));
-  if (!(usd >= 0.01 && usd <= 1000)) return msg("c_msg", "Up to: an amount in dollars from 0.01 to 1,000, like 5.", false);
+  if (!(usd >= 0.01 && usd <= 1000)) return { error: "Claude, Up to: an amount in dollars from 0.01 to 1,000, like 5." };
+  const session = Number($("d_session_stop_at").value.trim().replace(/%$/, "") || "90");
+  if (!(session >= 1 && session <= 100)) return { error: "Claude, the 5-hour session, Stop at: a percentage from 1 to 100, like 90." };
   const week = Number($("d_week_stop_at").value.trim().replace(/%$/, "") || "90");
-  if (!(week >= 1 && week <= 100)) return msg("c_msg", "Stop at: a percentage of the weekly limit from 1 to 100, like 90.", false);
+  if (!(week >= 1 && week <= 100)) return { error: "Claude, the week, Stop at: a percentage from 1 to 100, like 90." };
   const pace = Number($("d_pace_minutes").value.trim() || "0");
-  if (!(pace >= 0 && pace <= 1440)) return msg("c_msg", "Start one every: minutes from 0 to 1440, like 60.", false);
+  if (!(pace >= 0 && pace <= 1440)) return { error: "Claude, Start one every: minutes from 0 to 1440, like 60." };
   const many = Number($("d_at_once_videos").value.trim() || "3");
-  if (!(Number.isInteger(many) && many >= 2 && many <= 10)) return msg("c_msg", "How many: a whole number of videos from 2 to 10, like 3.", false);
-  const body = { route: document.querySelector("input[name=d_route]:checked").value,
-                 api_fallback: $("d_api_fallback").checked, api_fallback_usd: usd,
-                 week_stop_at: week, wait_for_reset: $("d_wait_for_reset").checked, pace_minutes: pace,
-                 at_once: $("d_at_once").checked, at_once_videos: many,
-                 claude_path: $("d_claude_path").value.trim() };
+  if (!(Number.isInteger(many) && many >= 2 && many <= 10)) return { error: "Claude, How many: a whole number of videos from 2 to 10, like 3." };
+  return { body: { route: document.querySelector("input[name=d_route]:checked").value,
+                   api_fallback: $("d_api_fallback").checked, api_fallback_usd: usd,
+                   week_stop_at: week, session_stop_at: session, wait_for_reset: $("d_wait_for_reset").checked,
+                   pace_minutes: pace, at_once: $("d_at_once").checked, at_once_videos: many,
+                   claude_path: $("d_claude_path").value.trim() } };
+}
+async function saveSettings() {
+  let body = defaultsBody();
+  if (!document.body.classList.contains("remote")) {        // another device can't change the Claude section
+    const c = claudeBody();
+    if (c.error) return msg("s_msg", c.error, false);
+    body = { ...c.body, ...body };
+  }
+  msg("s_msg", "Saving…");
   const r = await api("/api/settings", body);
-  if (r.error) return msg("c_msg", r.error, false);
+  if (r.error) return msg("s_msg", r.error, false);
   info.settings = r.settings;
   if (r.claude) info.claude = r.claude;                     // the path changed: the app looked again
   renderDefaults();
   applySettings();
   renderSettings();
-  msg("c_msg", "Saved. The app and the Terminal scripts use this from now on.", true);
+  msg("s_msg", "Saved. The app and the Terminal scripts use these from now on.", true);
+}
+// Closing Settings with changes that aren't saved: ask first. True when it may close.
+function leaveSettings() {
+  if (!settingsDirty) return true;
+  if (!confirm("Some changes in Settings aren't saved. Close without saving them?")) return false;
+  renderDefaults();                                         // back to what's saved
+  return true;
 }
 async function checkClaude() {
   msg("c_msg", "Checking…");
